@@ -1,19 +1,61 @@
-# patient-identity-resolution (Databricks)
+# Patient Identity Resolution on Databricks
 
-Master data management for healthcare: resolving the same patient across multiple vendor
-feeds, with no shared ID, into one `patient_global_id` — built entirely on Databricks
-(Unity Catalog, Delta Lake, Lakeflow Declarative Pipelines, Databricks Jobs).
+**Master data management for healthcare: turning three vendors' messy, overlapping
+patient feeds into one trustworthy identity per real person — with a human in the loop
+and a full audit trail behind every merge.**
 
-Healthcare data arrives from multiple vendors, under multiple schemas, describing
-overlapping sets of people. This project resolves it to one stable identifier per real
-person: blocking, Fellegi-Sunter probabilistic matching, clustering guards, crosswalk
-resolution, golden-record survivorship, and a steward review loop — with a full audit
-trail behind every merge.
+Built end-to-end on the Databricks platform: Unity Catalog, Delta Lake, Lakeflow
+Declarative Pipelines, Databricks Jobs, and a Databricks App, deployed with Databricks
+Asset Bundles.
 
-This is a from-scratch Databricks rebuild of an earlier GCP/BigQuery version of the same
-project. The GCP version lives in its own separate GitHub repository; nothing in this repo
-runs on GCP, BigQuery, dbt, or Airflow. See [docs/migration-from-gcp.md](docs/migration-from-gcp.md)
-for exactly what changed and why, piece by piece.
+📹 **[2-minute demo video](#)** — the problem, the pipeline, and a real steward decision, start to finish.
+*(link added once recorded — see [docs/demo-script.md](docs/demo-script.md) for the script)*
+
+---
+
+## The problem
+
+A health plan receives patient data from three different vendors. None of them share a
+common ID. The same real person — Robert Smith, born 03/07/1980 — might show up as
+`R. Smith` at one vendor and `Bob Smith` with a typo'd SSN at another. Get this wrong and
+you either merge two different people's medical records (dangerous) or scatter one
+person's history across multiple disconnected profiles (useless for care coordination,
+claims, or reporting).
+
+There's no ground truth to join on. The only way to resolve it is probabilistic record
+linkage — and the hardest part isn't the matching math, it's knowing when to trust the
+algorithm and when to put a human in the loop.
+
+## What this project does about it
+
+1. **Scores every plausible pair of records** with real Fellegi-Sunter probabilistic
+   matching (not a toy cosine-similarity stand-in) — comparing name, DOB, SSN, and gender
+   agreement, weighted by how informative each field actually is.
+2. **Splits outcomes into three buckets, not two**: auto-match (high confidence),
+   auto-non-match (high confidence), and a gray zone in between that goes to a human
+   steward — because a single cutoff silently pretends false-merge and false-split errors
+   cost the same, and they don't.
+3. **Gives a steward a real review workbench** (a Databricks App) to resolve the gray
+   zone, with every decision logged, timestamped, and attributed.
+4. **Feeds those decisions back** into the threshold-tuning process, so the system gets
+   measurably better at drawing its own line as more real decisions accumulate.
+
+## Screenshots
+
+| Unity Catalog — medallion layout | Lakeflow pipeline DAG |
+|---|---|
+| ![Catalog Explorer showing mdm catalog with bronze/silver/gold schemas](docs/screenshots/catalog-explorer.png) | ![Lakeflow pipeline graph for mdm_conformance](docs/screenshots/lakeflow-pipeline-dag.png) |
+
+| Steward Workbench — review queue | Steward Workbench — decision logged |
+|---|---|
+| ![Review queue tab showing a gray-zone pair side by side](docs/screenshots/steward-app-review-queue.png) | ![Decision history tab showing a merge decision with timestamp](docs/screenshots/steward-app-decision-history.png) |
+
+| Pipeline metrics, live | Measured precision/recall |
+|---|---|
+| ![Pipeline metrics tab showing pending count and thresholds](docs/screenshots/steward-app-pipeline-metrics.png) | ![SQL editor query result showing precision recall golden records](docs/screenshots/sql-metrics-query.png) |
+
+*(Shot list and exact capture steps for these are in
+[docs/screenshots/SHOTLIST.md](docs/screenshots/SHOTLIST.md).)*
 
 ## Architecture
 
@@ -38,15 +80,67 @@ flowchart LR
     class V io;
 ```
 
-`bronze`→`silver`→`matching` run as Lakeflow Declarative Pipeline materialized views
+`bronze` → `silver` → `matching` run as Lakeflow Declarative Pipeline materialized views
 (`pipelines/mdm_conformance/`). `gold` (crosswalk, golden records, `member_360`) is built
-by a Databricks Job task (`jobs/resolve_identities.py`) chained after the pipeline, because
-crosswalk resolution is a stateful, order-dependent sequential algorithm that reads its own
-prior output — not a fit for a materialized view's "recompute from current inputs" model.
+by a Databricks Job task (`jobs/resolve_identities.py`) chained after the pipeline,
+because crosswalk resolution is a stateful, order-dependent sequential algorithm that
+reads its own prior output — not a fit for a materialized view's "recompute from current
+inputs" model.
 
-The Fellegi-Sunter comparator/scoring/clustering code (`src/mdm/`) is plain PySpark,
-imported unchanged inside Lakeflow Python dataset functions via a wheel landed on a Unity
-Catalog Volume — not a SQL reimplementation.
+The Fellegi-Sunter comparator/scoring/clustering logic (`src/mdm/`) is plain, unit-tested
+PySpark/Python — imported unchanged inside Lakeflow via a wheel landed on a Unity Catalog
+Volume, not a SQL reimplementation of the matching math.
+
+## How it works, end to end
+
+1. **Generate / land data** — a deterministic synthetic generator (`src/mdm/generator/`)
+   produces three vendor feeds plus labeled ground truth, landed into a Unity Catalog
+   Volume.
+2. **Bronze** — Lakeflow Auto Loader ingests each vendor's raw files as-is: three
+   different schemas, on purpose, an honest record of what actually arrived.
+3. **Silver** — conformance: parse dates, standardize gender codes, strip SSNs to
+   digits-only, apply Unity Catalog column masks over PII, quarantine malformed rows
+   instead of silently dropping or crashing on them.
+4. **Blocking** — four passes (SSN, DOB+last name, year+names, coarse) cut the comparison
+   space from "every record against every other record" down to a tractable candidate set.
+5. **Scoring** — real Fellegi-Sunter probabilistic matching: field-level agreement levels
+   (exact / nickname / near / missing / different) each carry a log-likelihood weight
+   learned from labeled data.
+6. **Triage** — two independently measured thresholds, not one: above the upper cutoff,
+   auto-match (precision ≥ 0.99); below the lower cutoff, auto non-match (recall ≥ 0.99);
+   the band between them is genuine, data-grounded uncertainty, not padding.
+7. **Clustering** — connected components with size/density guards against false merges,
+   because an unchecked transitive merge is the expensive kind of mistake here.
+8. **Crosswalk + survivorship** — stateful identity resolution (create / merge / split
+   against the *existing* crosswalk, not a fresh clustering each run) plus golden-record
+   field-level survivorship (which vendor's value wins per field, and why).
+9. **Steward review** — every gray-zone pair lands in `gold.review_queue`. A human
+   resolves it through the Databricks App; the decision is logged to
+   `gold.steward_decisions` with who, when, and why.
+10. **Feedback loop** — accumulated steward decisions become new ground-truth labels;
+    `scripts/retune_thresholds.py` reruns the same precision/recall sweep that set the
+    original thresholds and recommends new ones (never auto-applies them).
+
+## The steward review loop
+
+Every pair a steward sees already failed to resolve itself automatically — it scored
+between the two measured thresholds, meaning the algorithm genuinely isn't confident
+either way. The steward's job is to resolve that ambiguity using judgment the algorithm
+can't apply: is a mismatch explainable noise, or a real difference?
+
+| Decision | Means | Use it when |
+|---|---|---|
+| **Merge** | Same person — unify the two records' identity now | The differences are explainable: a nickname, a typo, a transposed DOB digit, a missing field on one side but everything else lines up |
+| **Split** | Different people — confirmed non-match | The agreement looks coincidental: a common name with a plausible-but-wrong DOB, a shared SSN that looks like a data-entry collision rather than real overlap |
+| **Defer** | Not enough evidence to call it either way | Too many fields are missing or inconclusive to decide responsibly — deliberately contributes nothing to the feedback loop rather than a shaky guess that would skew it |
+
+A confirmed `merge` is applied **immediately** on the next pipeline run, deliberately
+overriding the clustering size/density guard — the same way a human confirmation should
+override a guard that exists only to stop the *algorithm* from merging on uncertain
+evidence. Verified end to end on a real pair: logging a merge and rerunning the gold job
+retired one identity into the other, dropped the golden-record count by exactly one, and
+flipped that pair's queue status from `pending` to `merge` — not reset back to pending on
+the next recompute.
 
 ## Results (dev tier, ~50K records, Databricks Free Edition)
 
@@ -59,36 +153,49 @@ estimated or rounded up — reproduce with the commands in [Quick start](#quick-
 | Candidate pairs (post-blocking) | 113,741 |
 | Scored pairs (distinct) | 60,803 |
 | Auto-match / review / non-match | 27,431 / 478 / 32,894 |
-| Golden records | 25,201 |
-| Precision / recall (vs. ground truth) | 0.9995 / 0.9534 |
+| Golden records | 25,200 |
+| Precision / recall (vs. ground truth) | 0.9995 / 0.9535 |
 | F1 | 0.9759 |
 
-The auto-match/review thresholds (`threshold_upper`/`threshold_lower` in `databricks.yml`)
-were measured directly against this workspace's own score distribution, not copied from
-the GCP version's dev-tier values — see
-[docs/threshold-derivation.md](docs/threshold-derivation.md) for why and how.
+Golden records/precision/recall shift slightly run to run as steward decisions get applied
+(a confirmed `merge` retires one golden record; see [Steward review loop](#the-steward-review-loop))
+-- the auto-match/review/non-match split above is fixed by the measured thresholds and
+doesn't move.
 
-## Steward review
+This runs at dev-tier scale on a free workspace. The architecture — not this exact
+result — is what would carry to a production-scale deployment; nothing here claims
+numbers at a scale this was never run at.
 
-`gold.review_queue` holds every gray-zone pair. A steward's `merge`/`split`/`defer`
-decision (`gold.steward_decisions`, append-only) is new ground truth: a confirmed `merge`
-is applied immediately on the next run, overriding the clustering size/density guard the
-same way a human override should. See [docs/steward-review.md](docs/steward-review.md).
+## Platform coverage
 
-## Stages
+| Databricks capability | Where it's used |
+|---|---|
+| **Unity Catalog** | Medallion schemas, managed Volumes, column-level PII masks, service-principal grants |
+| **Delta Lake** | Every table in bronze/silver/matching/gold |
+| **Lakeflow Declarative Pipelines** | `bronze` → `silver` → `matching` materialized views, with data-quality expectations |
+| **Databricks Jobs / Workflows** | Gold-layer crosswalk resolution, chained after the pipeline |
+| **Databricks Apps** | The Streamlit steward workbench — service-principal + on-behalf-of-user auth |
+| **Databricks Asset Bundles (DABs)** | Entire deployment: catalog setup, pipeline, job, app, all as code |
+| **SQL Warehouses** | Serverless compute behind both the app and ad-hoc querying |
 
-Built and reviewed one stage at a time:
+## Built by debugging it for real, not just designing it
 
-| # | Stage | Status |
-| --- | --- | --- |
-| 1 | Unity Catalog / Delta foundation | done |
-| 2 | Bronze/silver conformance, all six domains | done |
-| 3 | Matching: blocking, scoring, triage, clustering | done |
-| 4 | Gold layer: crosswalk, survivorship, `member_360` | done |
-| 5 | Steward review + decision logging | done |
-| 5b | Threshold re-tuning from steward decisions | done |
-| 6 | Databricks App steward workbench | done |
-| 7 | Final docs / cleanup | done |
+A few real issues this surfaced in actual use — not anticipated in a design doc, found by
+running it:
+
+- **Cold SQL warehouse, not an empty result.** The app's first version took a query's
+  first response at face value; a still-starting warehouse looked identical to "zero
+  rows." Fixed by polling to a real terminal state instead of trusting a single snapshot.
+- **Binding compute access ≠ granting data access.** Attaching a SQL warehouse resource
+  in the bundle only grants the app's service principal `CAN_USE` on the warehouse itself
+  — nothing in Unity Catalog. Every query failed with `INSUFFICIENT_PRIVILEGES` until the
+  actual `GRANT USE CATALOG` / `GRANT SELECT` statements were run (see
+  [setup/03_app_grants.sql](setup/03_app_grants.sql)).
+- **Two valid auth methods can conflict, not just be redundant.** Resolving a steward's
+  real identity from their forwarded browser token, inside an app whose own service
+  principal already has OAuth credentials in the environment, raised `more than one
+  authorization method configured: oauth and pat` — fixed by pinning `auth_type="pat"`
+  so the SDK stops trying to guess.
 
 ## Quick start
 
@@ -108,18 +215,9 @@ scripts/land_code_to_databricks.sh <profile>
 
 # Run the pipeline (bronze -> silver -> matching) and the gold-layer job
 databricks bundle run mdm_matching --profile <profile>
-```
 
-Everything after that — querying results, logging a steward decision — goes through the
-Databricks CLI / SQL warehouse directly:
-
-```bash
-databricks experimental aitools tools query \
-  "SELECT * FROM mdm.gold.member_360 LIMIT 10" --profile <profile>
-
-.venv/bin/python scripts/steward_decide.py --catalog mdm \
-  --record-key-a <key_a> --record-key-b <key_b> --decision merge \
-  --decided-by you@example.com --reason "..." --profile <profile>
+# Deploy and open the steward workbench
+databricks bundle run steward_workbench --profile <profile>
 ```
 
 Run the unit tests (pure comparator/scoring/clustering/crosswalk/survivorship logic, no
@@ -131,16 +229,17 @@ pytest
 
 ## Docs
 
-- **[docs/migration-from-gcp.md](docs/migration-from-gcp.md)** — what the GCP version was,
-  what replaced each piece, and what was removed outright vs. kept as build reference.
+- **[docs/migration-from-gcp.md](docs/migration-from-gcp.md)** — what the prior GCP
+  version was, what replaced each piece, and what was removed outright.
 - **[docs/threshold-derivation.md](docs/threshold-derivation.md)** — how the auto-match/
   review thresholds were measured on this workspace.
 - **[docs/steward-review.md](docs/steward-review.md)** — the steward decision schema and
   how a confirmed merge feeds back into matching.
-- **[docs/threshold-retuning.md](docs/threshold-retuning.md)** — using accumulated steward
-  decisions as real labels to recommend new thresholds, without auto-applying them.
+- **[docs/threshold-retuning.md](docs/threshold-retuning.md)** — using accumulated
+  steward decisions as real labels to recommend new thresholds, without auto-applying.
 - **[docs/steward-workbench.md](docs/steward-workbench.md)** — the Databricks App itself:
   pages, auth model, and what was actually verified vs. not.
+- **[docs/demo-script.md](docs/demo-script.md)** — the 2-minute demo video script.
 
 ## Repository map
 
@@ -149,14 +248,14 @@ config/             Tunable pipeline behavior -- blocking passes, FS weights, th
 setup/              One-time Unity Catalog setup: catalog/schemas/volumes, PII masks
 pipelines/          Lakeflow Declarative Pipeline: bronze/silver/matching (SQL + Python)
 jobs/               Databricks Job task: gold-layer crosswalk/survivorship resolution
-resources/          Databricks Asset Bundle resource definitions (pipeline, job, schemas)
+resources/          Databricks Asset Bundle resource definitions (pipeline, job, app)
 src/mdm/            Comparator/scoring/clustering/crosswalk/survivorship logic (plain Python)
 src/mdm/backends/   Spark execution boundary -- the code Lakeflow imports unchanged
 src/mdm/generator/  Deterministic synthetic data generator
 scripts/            CLI entry points: generate data, land to Databricks, steward decisions
-app/                Stage 6 steward workbench: Databricks App (Streamlit)
+app/                Steward workbench: Databricks App (Streamlit)
 tests/              Unit tests for the pure matching/crosswalk/survivorship logic
-docs/               Migration history, threshold derivation, steward review design
+docs/               Migration history, threshold derivation, steward review design, demo script
 databricks.yml      Asset Bundle entry point (targets, variables)
 ```
 
