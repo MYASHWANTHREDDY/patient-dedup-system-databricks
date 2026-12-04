@@ -1,7 +1,7 @@
 """Tier resolution and config loading.
 
-Selecting `--tier` / `MDM_TIER` resolves to a dataset size, a compute backend, and a dbt
-target. Nothing else changes (see PROJECT_CONSTITUTION.md #4 and #16).
+Selecting `--tier` / `MDM_TIER` resolves to a dataset size (num_identities /
+target_records). Nothing else changes.
 """
 
 from __future__ import annotations
@@ -19,21 +19,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_CONFIG_PATH = REPO_ROOT / "config" / "matching.yml"
 VALID_TIERS = ("ci", "dev", "scale")
 _ENV_VAR_PATTERN = re.compile(r"\$\{([A-Z0-9_]+)\}")
-_REQUIRED_TIER_KEYS = {"num_identities", "target_records", "backend", "dbt_target"}
-
-# {domain name} -> {serving.fct_* table} -- domain names match Phase 17-20's
-# docs/domain-linking-strategy.md vocabulary, not the underlying table names, so a caller
-# never has to know a table even exists. Lives here (not mdm.api) so mdm.api's FastAPI/
-# pydantic dependency isn't dragged into callers -- like the dashboard -- that only need
-# the domain->table mapping, not the API itself.
-DOMAIN_TABLES = {
-    "medical_history": "fct_medical_history",
-    "medical_claims": "fct_medical_claims",
-    "pharmacy_claims": "fct_pharmacy_claims",
-    "pharmacy_info": "fct_pharmacy_info",
-    "lab_results": "fct_lab_results",
-}
-
+_REQUIRED_TIER_KEYS = {"num_identities", "target_records"}
 
 class ConfigError(ValueError):
     """Raised when config/matching.yml is missing, malformed, or fails validation."""
@@ -44,8 +30,6 @@ class TierConfig:
     name: str
     num_identities: int
     target_records: int
-    backend: str
-    dbt_target: str
 
 
 def _interpolate_env(value: Any) -> Any:
@@ -93,8 +77,6 @@ def resolve_tier(tier_name: str | None = None, config: dict[str, Any] | None = N
         name=tier_name,
         num_identities=int(tier_raw["num_identities"]),
         target_records=int(tier_raw["target_records"]),
-        backend=str(tier_raw["backend"]),
-        dbt_target=str(tier_raw["dbt_target"]),
     )
 
 

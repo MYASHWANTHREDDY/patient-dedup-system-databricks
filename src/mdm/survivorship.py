@@ -1,4 +1,4 @@
-"""Golden record survivorship (PROJECT_CONSTITUTION.md #13.3): per-field rule chain --
+"""Golden record survivorship: per-field rule chain --
 vendor_trust -> plurality -> completeness -> recency -> deterministic tiebreak. Every rule
 either narrows the candidate set or passes it through unchanged; the deterministic tiebreak
 (lexicographically smallest record_key) always narrows to exactly one, so the chain is

@@ -1,4 +1,4 @@
-"""Per-vendor Layer 1 rendering (PROJECT_CONSTITUTION.md #8). Every field is a string —
+"""Per-vendor Layer 1 rendering. Every field is a string —
 Layer 1 is an auditable record of exactly what arrived, not a parsed/cleaned schema."""
 
 from __future__ import annotations

@@ -4,8 +4,8 @@
     python scripts/generate.py --tier {ci,dev,scale} --seed 42
 
 Emits three vendor Parquet trees plus a labeled ground_truth.parquet under
-`data/{tier}/...`, mirroring the GCS layout in PROJECT_CONSTITUTION.md #9. Same seed,
-same tier -> identical output regardless of --workers (P6, P7).
+`data/{tier}/...` (scripts/land_to_databricks.sh uploads this tree to a Unity Catalog
+Volume). Same seed, same tier -> identical output regardless of --workers.
 """
 
 from __future__ import annotations
@@ -89,10 +89,9 @@ def run(
     ranges = shard_ranges(tier.num_identities, chunk_size)
 
     # Reference code *lists* (not the full code->description dicts) -- passed through the
-    # task tuple to every shard worker the same way nickname_table already is (P8: one
-    # generation path, not a special case for fact domains). Loaded once here, not once per
-    # shard, since ci/dev tier only ever needs a handful of shards -- see
-    # docs/design-decisions.md if this ever needs to scale to many more shards.
+    # task tuple to every shard worker the same way nickname_table already is: one
+    # generation path, not a special case for fact domains. Loaded once here, not once per
+    # shard, since ci/dev tier only ever needs a handful of shards.
     icd10cm_codes = list(load_icd10cm()) if with_facts else None
     hcpcs_codes = list(load_hcpcs()) if with_facts else None
     ndc_codes = list(load_ndc()) if with_facts else None
@@ -118,9 +117,9 @@ def run(
     # Written as each shard completes, not accumulated across every shard before writing
     # anything -- holding all six domains' rows for the *entire* identity population in
     # memory at once grew past available memory at the scale tier's 2.4M identities (found
-    # generating a real scale-tier run; see docs/design-decisions.md). Only small per-domain
-    # *counts* accumulate across the whole run now, never row data -- peak memory is one
-    # shard's worth of rows (chunk_size identities), the same regardless of tier size.
+    # generating a real scale-tier run). Only small per-domain *counts* accumulate across
+    # the whole run now, never row data -- peak memory is one shard's worth of rows
+    # (chunk_size identities), the same regardless of tier size.
     record_counts: dict[str, int] = dict.fromkeys(VENDORS, 0)
     fact_counts: dict[str, dict[str, int]] = {}
     if with_facts:
@@ -179,8 +178,7 @@ def run(
             # lab_results is the transactional table hanging off lab_identity's
             # source_record_id. Their ground truth is written to matchpath_ground_truth, a
             # top-level directory sibling to (not merged into) ground_truth/, so it can
-            # never be accidentally loaded into the core ground_truth table (see
-            # PROJECT_CONSTITUTION.md Phase 20).
+            # never be accidentally loaded into the core ground_truth table.
             for domain, schema in MATCHPATH_TABLE_SPECS.items():
                 rows = fact_rows[domain]
                 write_parquet(

@@ -1,6 +1,5 @@
-"""Stage 1 deterministic baseline (PROJECT_CONSTITUTION.md #11.1): exact agreement on a
-high-specificity key. Establish this first and measure its recall -- everything after is
-improvement over it.
+"""Stage 1 deterministic baseline: exact agreement on a high-specificity key. Establish
+this first and measure its recall -- everything after is improvement over it.
 
 Both rules are equi-joins, so they're computed as vectorized self-merges rather than a
 pairwise O(n^2) scan -- no blocking infrastructure needed for exact matches.

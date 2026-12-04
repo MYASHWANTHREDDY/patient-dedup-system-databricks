@@ -1,6 +1,6 @@
 # Stage 3, part 4: connected components on auto-match edges, with the size/density guard
-# against the transitive-closure problem (PROJECT_CONSTITUTION.md #13.1-13.2): A~B and
-# B~C doesn't imply A~C. Runs mdm.backends.spark.build_clusters unchanged -- iterative
+# against the transitive-closure problem: A~B and B~C doesn't imply A~C. Runs
+# mdm.backends.spark.build_clusters unchanged -- iterative
 # min-label propagation, not mdm.clustering's union-find (that's driver-only, doesn't
 # parallelize). At dev-tier scale (tens of thousands of edges) no checkpoint_dir is needed;
 # the scale tier would need one (see mdm.backends.spark.connected_components's docstring).

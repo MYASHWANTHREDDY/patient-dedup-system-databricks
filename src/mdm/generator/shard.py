@@ -1,4 +1,4 @@
-"""Deterministic, worker-count-independent sharding (P6).
+"""Deterministic, worker-count-independent sharding.
 
 Shard boundaries are a pure function of `num_identities` and a fixed `CHUNK_SIZE` — never
 of how many worker processes happen to be running. Shard `i` seeds its own Faker instance
@@ -39,10 +39,10 @@ CHUNK_SIZE = 2000  # identities per shard, independent of --workers
 
 # An identity appears in exactly 2 vendors by default, occasionally all 3 (mean records
 # per identity = 2 + TRIPLE_VENDOR_PROB, tuned to match config/matching.yml's
-# target_records / num_identities ratio of ~2.083 -- see docs/design-decisions.md).
+# target_records / num_identities ratio of ~2.083).
 TRIPLE_VENDOR_PROB = 1 / 12
-# "Occasionally the same person appears twice within a single vendor's feed because they
-# were registered twice" (PROJECT_CONSTITUTION.md #1) -- rare, layered on top.
+# Occasionally the same person appears twice within a single vendor's feed because they
+# were registered twice -- rare, layered on top.
 WITHIN_VENDOR_DUP_PROB = 0.02
 
 
@@ -100,8 +100,8 @@ def generate_shard(
     """icd10cm_codes/hcpcs_codes/ndc_codes/loinc_codes are None in tests that only care
     about the member domain; fact-domain and match-path generation are each skipped
     entirely when their inputs are absent rather than failing, since not every caller needs
-    Phase 19/20's tables (P7: this function's original member-only behavior stays
-    available, not silently changed underneath it)."""
+    those tables -- this function's original member-only behavior stays available, not
+    silently changed underneath it."""
     shard_seed = seed_base + shard_index
     faker = Faker()
     faker.seed_instance(shard_seed)
@@ -176,7 +176,7 @@ def generate_shard(
             # Fact-domain records key off the primary registration only (appearance_seq
             # == 0) -- a rare within-vendor duplicate enrollment doesn't get its own
             # separate claims history, since it's the same person's real activity either
-            # way (docs/domain-linking-strategy.md doesn't model claims-level dedup).
+            # way (claims-level dedup isn't modeled here).
             if generate_facts and appearance_seq == 0:
                 if vendor in MEDICAL_HISTORY_VENDORS:
                     fact_rows["medical_history"][vendor].extend(

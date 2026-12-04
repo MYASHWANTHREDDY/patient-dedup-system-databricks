@@ -53,6 +53,15 @@ Resolved app name: `mdm-steward-<workspace-user>` (per-developer by default, exa
 30-character limit at this workspace's username length — see `databricks.yml`'s
 `app_name` variable comment).
 
+**One manual step after the first deploy**: binding the `sql_warehouse` resource in
+`resources/mdm_app.app.yml` auto-grants the app's service principal `CAN_USE` on the
+*warehouse* -- it does nothing for Unity Catalog object access. Run
+[`setup/03_app_grants.sql`](../setup/03_app_grants.sql) once, after the app's first
+deploy, to grant it `USE CATALOG`/`USE SCHEMA`/`SELECT` on `mdm.gold` and `mdm.silver`,
+plus `MODIFY`/`CREATE TABLE` on `mdm.gold` for logging decisions. Without it every query
+the app runs fails with `INSUFFICIENT_PRIVILEGES: USE CATALOG on mdm` -- found by
+actually hitting it against this workspace, not anticipated in advance.
+
 What was actually checked, not assumed:
 
 - `databricks bundle run` reported `App started successfully`, and `databricks apps logs`
@@ -69,10 +78,17 @@ What was actually checked, not assumed:
   `pandas<3`. Fixed by not pinning pandas in the app at all -- it doesn't need a specific
   version, and the platform's pre-installed one is already compatible with everything
   else it installs.
-
-**Not checked**: an actual interactive click-through (selecting a pair in the live browser
-UI and submitting a decision through it) — this session has no authenticated browser
-session against this private App. Everything the UI calls was verified directly against
-the warehouse instead; the gap is specifically "does Streamlit's own widget wiring behave
-as written," which is lower-risk than the query logic but isn't nothing. Worth a real
-click-through before treating this as fully production-verified.
+- An actual click-through in a live, authenticated browser session surfaced two more real
+  bugs, neither caught by the checks above:
+  - `execute_statement`'s own `wait_timeout` maxes out at 50s, not long enough to cover a
+    cold SQL warehouse spinning up from idle. The app's original code took whatever came
+    back after the wait as final, so a still-PENDING result silently looked like an empty
+    result set (no manifest, no rows) -- the Review queue tab said "No pending pairs"
+    and the Pipeline metrics tab threw `KeyError: 'status'`, same root cause. Fixed in
+    `app.py`'s `_execute` by polling `get_statement` until the query actually reaches a
+    terminal state, and raising a real error if it fails instead of returning empty.
+  - The app's service principal had `CAN_USE` on the SQL warehouse (auto-granted by
+    binding the `sql_warehouse` resource) but no Unity Catalog grants at all, so every
+    query failed with `INSUFFICIENT_PRIVILEGES: USE CATALOG on mdm`. This is a real gap
+    in what `databricks bundle deploy` can automate -- see `setup/03_app_grants.sql`
+    above and its one-time manual fix.

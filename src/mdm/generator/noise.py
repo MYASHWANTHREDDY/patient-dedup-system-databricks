@@ -1,10 +1,10 @@
-"""Pure corruption functions — the five required noise types (PROJECT_CONSTITUTION.md #8).
+"""Pure corruption functions — the five required noise types.
 
 Every function here takes its randomness as an explicit `random.Random`, never touches
 global state, and returns what it *actually* did rather than what was requested. A
 requested noise type can be structurally impossible (a one-letter name can't be
 transposed, Vendor C has no SSN field to blank) — in that case the function reports the
-noise type it actually fell back to, so ground truth always reflects reality (P3).
+noise type it actually fell back to, so ground truth always reflects reality.
 """
 
 from __future__ import annotations
@@ -15,8 +15,7 @@ from datetime import date, timedelta
 NOISE_TYPES = ("exact", "nickname", "typo_name", "dob_error", "missing_ssn")
 
 # Requested-noise-type weights for non-canonical appearances. Not derived from anything —
-# a deliberate stress mix, not a claim about real vendor error rates (see
-# docs/design-decisions.md).
+# a deliberate stress mix, not a claim about real vendor error rates.
 DEFAULT_NOISE_WEIGHTS: dict[str, float] = {
     "exact": 0.25,
     "nickname": 0.15,

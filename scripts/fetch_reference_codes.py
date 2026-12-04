@@ -1,9 +1,9 @@
 #!/usr/bin/env python
-"""Fetch real, public-domain (or free-to-use) medical code reference tables (Phase 18,
-PROJECT_CONSTITUTION.md) -- ICD-10-CM, HCPCS Level II, and LOINC via NLM's Clinical Table
-Search Service (https://clinicaltables.nlm.nih.gov, no auth), and NDC via openFDA's public
-API (https://open.fda.gov, no auth for this volume). No CPT: it's AMA-copyrighted and this
-project holds no license (see docs/domain-linking-strategy.md).
+"""Fetch real, public-domain (or free-to-use) medical code reference tables --
+ICD-10-CM, HCPCS Level II, and LOINC via NLM's Clinical Table Search Service
+(https://clinicaltables.nlm.nih.gov, no auth), and NDC via openFDA's public API
+(https://open.fda.gov, no auth for this volume). No CPT: it's AMA-copyrighted and this
+project holds no license.
 
 Real API behavior, found by testing rather than assumed, drives three different fetch
 strategies here -- there is no one pagination approach that works for all four sources:

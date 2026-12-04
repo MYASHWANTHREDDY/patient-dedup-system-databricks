@@ -87,7 +87,10 @@ This port is being built in numbered stages, each reviewed before the next start
 5. Steward review: `gold.steward_decisions`, confirmed-merge feedback into clustering
 5b. Threshold re-tuning using accumulated steward decisions (pending)
 6. Databricks App steward workbench (`app/`), replacing the reference `dashboard/`
-7. Final docs and repo cleanup (this document is part of that)
+7. Final docs and repo cleanup (this document is part of that) -- including removing
+   `backend`/`dbt_target` fields and the whole `thresholds:` block from
+   `config/matching.yml`: both were GCP-era fields/values with zero Databricks-side
+   readers (confirmed by grep, not assumed), left behind by earlier stages' edits.
 
 Stages 1-5 are done and verified against a real Databricks Free Edition workspace at every
 step — see `docs/threshold-derivation.md` and `docs/steward-review.md` for the two stages

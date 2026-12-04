@@ -20,8 +20,6 @@ def test_resolve_tier_known_tiers(tier_name):
     assert tier.name == tier_name
     assert tier.num_identities > 0
     assert tier.target_records > 0
-    assert tier.backend in {"duckdb", "spark"}
-    assert tier.dbt_target in {"dev", "prod"}
 
 
 def test_scale_tier_is_the_largest():

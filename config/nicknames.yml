@@ -1,6 +1,6 @@
 # Canonical first name -> common nickname variants.
-# Deliberately English-centric — a known limitation (see PROJECT_CONSTITUTION.md #23) and a
-# reason nickname-match quality should not be assumed to generalize across name origins.
+# Deliberately English-centric — a known limitation, and a reason nickname-match quality
+# should not be assumed to generalize across name origins.
 Robert: [Bob, Bobby, Rob, Robbie]
 William: [Bill, Will, Billy, Liam]
 Richard: [Rick, Dick, Rich, Ricky]

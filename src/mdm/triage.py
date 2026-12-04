@@ -1,6 +1,5 @@
-"""Two-threshold triage (PROJECT_CONSTITUTION.md #11.5). Two thresholds, not one, because
-false merges and false splits don't cost the same (P13): a single cutoff silently asserts
-they do.
+"""Two-threshold triage. Two thresholds, not one, because false merges and false splits
+don't cost the same: a single cutoff silently asserts they do.
 """
 
 from __future__ import annotations

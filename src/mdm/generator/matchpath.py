@@ -1,7 +1,6 @@
-"""Match-path domain records (Phase 20, PROJECT_CONSTITUTION.md) -- pharmacy_info and
-lab_results, the two domains Phase 17 found with no linkable key at all
-(docs/domain-linking-strategy.md). Unlike Phase 19's join-path fact domains, these carry
-noisy demographic fields (reusing the same noise functions the member domain itself uses)
+"""Match-path domain records -- pharmacy_info and lab_results, the two domains with no
+linkable key at all. Unlike the join-path fact domains, these carry noisy demographic
+fields (reusing the same noise functions the member domain itself uses)
 and get record_keys added to ground truth -- resolving them to patient_global_id requires
 real matching (the existing comparator/blocking/Fellegi-Sunter pipeline), not a join.
 

@@ -1,12 +1,15 @@
-"""Estimate Fellegi-Sunter m/u parameters from labeled data (PROJECT_CONSTITUTION.md #11.4).
+"""Estimate Fellegi-Sunter m/u parameters from labeled data.
 
 m = P(agreement level | true match), estimated from labeled true-match pairs.
 u = P(agreement level | non-match), estimated from a random sample of pairs.
 weight = log2(m/u), Laplace-smoothed so no level is ever exactly 0 (which would make the
 weight undefined).
 
-Deliberately pure and I/O-free so it's unit-testable without a database -- scripts/
-estimate_fs_params.py handles loading records and writing config/fs_params.yml.
+Deliberately pure and I/O-free so it's unit-testable without a database. The local-
+backend-only calibration script that once called this to write config/fs_params.yml isn't
+part of this Databricks port -- see src/mdm/scoring.py and docs/migration-from-gcp.md;
+those already-computed weights are reused unchanged. Kept here as the tested reference
+implementation of the m/u estimation math itself.
 """
 
 from __future__ import annotations

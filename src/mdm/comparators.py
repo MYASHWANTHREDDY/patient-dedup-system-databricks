@@ -1,4 +1,4 @@
-"""Field comparators (PROJECT_CONSTITUTION.md #11.3) -- pure Python, backend-agnostic (P8).
+"""Field comparators -- pure Python, backend-agnostic.
 
 Each comparator returns a discrete agreement level, never a raw similarity float. Missing
 input on either side is always its own level, never folded into "different" -- an
@@ -28,8 +28,8 @@ def is_missing(value: Any) -> bool:
     round-trips (e.g. DataFrame.to_dict) silently turn a SQL NULL into NaN/NaT instead of
     None, so a naive truthiness check mislabels a missing field as present and then,
     since NaN/NaT never equal anything (including themselves), as "different" instead of
-    "missing" -- exactly backwards from PROJECT_CONSTITUTION.md #8's requirement that an
-    uncomparable field contribute zero weight, not a disagreement penalty.
+    "missing" -- exactly backwards from the requirement that an uncomparable field
+    contribute zero weight, not a disagreement penalty.
 
     `value != value` is the generic trick: it's True for NaN and NaT alike (the only
     values in Python that aren't equal to themselves), with no pandas import needed here
@@ -62,7 +62,7 @@ def compare_name(
 ) -> str:
     """Robert/Bob has Jaro-Winkler ~= 0.5 -- indistinguishable from a different name. No
     threshold recovers that; it needs the nickname lookup checked before falling back to
-    similarity (PROJECT_CONSTITUTION.md #11.3)."""
+    similarity."""
     if is_missing(a) or is_missing(b):
         return "missing"
     if a == b:
@@ -108,7 +108,7 @@ def compare_ssn(a: str | None, b: str | None) -> str:
 
 def compare_gender(a: str | None, b: str | None) -> str:
     """Gender is a weak signal -- two random people agree ~50% of the time. U (unknown) is
-    treated as missing, not as a value to compare (PROJECT_CONSTITUTION.md #11.3)."""
+    treated as missing, not as a value to compare."""
     if is_missing(a) or is_missing(b) or a == "U" or b == "U":
         return "missing"
     return "exact" if a == b else "different"

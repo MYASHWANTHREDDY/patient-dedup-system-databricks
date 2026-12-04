@@ -20,7 +20,7 @@ def test_build_clusters_disjoint_pairs_stay_separate():
 
 def test_chained_case_transitive_closure_is_flagged_by_density():
     # A~B and B~C but A is NEVER directly compared to C (the classic transitive-closure
-    # trap, PROJECT_CONSTITUTION.md #13.2). Connected components still merges all three via
+    # trap). Connected components still merges all three via
     # B -- the density guard is what's supposed to catch it: 2 edges out of 3 possible.
     edges = [("A", "B"), ("B", "C")]
     clusters = build_clusters(edges, max_cluster_size=6, min_cluster_density=0.7)

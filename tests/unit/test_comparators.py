@@ -102,7 +102,7 @@ def test_compare_gender_levels(a, b, expected):
 # float('nan') instead of None. `not float('nan')` is False, so a naive truthiness check
 # on comparator input let NaN slip past the missing-check and get compared with `==`,
 # which is always False for NaN -- silently reclassifying "missing" as "different"
-# (found via a real Vendor C pair in scripts/estimate_fs_params.py output; see #8).
+# (found via a real Vendor C pair in a calibration run's output).
 def test_compare_name_treats_nan_as_missing():
     assert compare_name(NAN, "SMITH") == "missing"
     assert compare_name("SMITH", NAN) == "missing"

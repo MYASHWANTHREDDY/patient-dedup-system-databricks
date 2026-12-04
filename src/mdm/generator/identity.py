@@ -18,8 +18,8 @@ NICKNAME_TABLE_DRAW_RATE = 0.30  # fraction of identities whose first name is dr
 # produce identical output regardless of which real-world day this runs on). Faker's own
 # date_of_birth() computes minimum_age/maximum_age relative to datetime.now() internally,
 # which silently violates that -- found when two regenerations, a couple of real days
-# apart, same seed, produced a different DOB for the same identity (see
-# docs/design-decisions.md). DOB_REFERENCE_DATE matches DEFAULT_WINDOW_END so "the person
+# apart, same seed, produced a different DOB for the same identity. DOB_REFERENCE_DATE
+# matches DEFAULT_WINDOW_END so "the person
 # is between MIN_AGE_YEARS and MAX_AGE_YEARS old" means the same thing everywhere in this
 # project's synthetic data.
 DOB_REFERENCE_DATE = date(2026, 1, 1)

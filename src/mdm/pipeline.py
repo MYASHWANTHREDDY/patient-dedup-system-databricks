@@ -10,7 +10,11 @@ querying helpers. These were the original local-backend orchestration (and the p
 match-path/asymmetric-matching logic for pharmacy_info/lab_results, not yet ported to
 Spark -- see docs/migration-from-gcp.md). Kept here because the match-path port is still
 pending work, not because anything currently imports them; they `import duckdb` locally
-and need it installed separately if ever exercised.
+and need it installed separately if ever exercised. One more thing to fix if this is ever
+resurrected: this module's own `load_thresholds` reads `config["thresholds"][tier]`, a key
+Stage 7 removed from config/matching.yml as dead weight (GCP-era measured values,
+superseded by databricks.yml's threshold_upper/threshold_lower) -- restore that block, or
+rewrite this function, before relying on it again.
 """
 
 from __future__ import annotations
@@ -49,7 +53,8 @@ def sanitize_nan(records_by_key: dict[str, dict]) -> None:
 
 def next_crosswalk_sequence(existing: dict[str, CrosswalkEntry]) -> int:
     """The next unused PGID sequence number given the current crosswalk. Pure and
-    backend-agnostic, like build_serving_tables -- reused by scripts/run_matching_bigquery.py."""
+    backend-agnostic, like build_serving_tables -- reused unchanged by
+    jobs/resolve_identities.py on Databricks."""
     if not existing:
         return 0
     numbers = []
@@ -180,11 +185,11 @@ MATCHPATH_DOMAINS = ("pharmacy_info", "lab_identity")
 
 # Same non-SSN passes as dbt/models/blocking/block_keys.sql, minus bp_ssn -- match-path
 # records never carry an ssn (has_ssn_field=False in src/mdm/generator/matchpath.py), so
-# that pass would never fire here anyway (docs/domain-linking-strategy.md). Kept as a
-# Python dict rather than new dbt models per the Phase 20 design decision: this asymmetric
-# join (match-path records against the already-built conformance.patient_normalized) only
-# runs once, after run_matching has already produced serving.crosswalk, so it belongs in
-# this script-level orchestration rather than dbt's regular build graph.
+# that pass would never fire here anyway. Kept as a Python dict rather than new dbt
+# models: this asymmetric join (match-path records against the already-built
+# conformance.patient_normalized) only runs once, after run_matching has already produced
+# serving.crosswalk, so it belongs in this script-level orchestration rather than dbt's
+# regular build graph.
 _MATCHPATH_BLOCKING_PASSES: dict[str, tuple[str, str]] = {
     "bp_dob_lname": (
         "dob is not null and last_name_phonetic is not null",
@@ -254,8 +259,8 @@ def run_matchpath_matching(
     nickname_index: dict[str, str] | None = None,
     max_block_size: int | None = None,
 ) -> dict:
-    """Resolves pharmacy_info/lab_identity records (Phase 20, PROJECT_CONSTITUTION.md) to an
-    *existing* patient_global_id via real matching -- unlike run_matching above, this never
+    """Resolves pharmacy_info/lab_identity records to an *existing* patient_global_id via
+    real matching -- unlike run_matching above, this never
     creates new identities or merges clusters, since a match-path record either belongs to
     someone already known to the core population or it doesn't resolve at all (not every
     record is guaranteed a match here, unlike Phase 19's join-path fact domains). Requires
@@ -633,9 +638,8 @@ def resolve_new_record(
 
 def build_serving_tables(new_crosswalk, records_by_key, thresholds):
     """Cluster membership + record data -> golden records/lineage/alternate-ids/membership
-    rows. Pure and backend-agnostic (PROJECT_CONSTITUTION.md #8): shared by run_matching
-    (DuckDB, computes crosswalk locally) and scripts/run_matching_bigquery.py (crosswalk
-    resolved against Dataproc-precomputed clusters read from BigQuery)."""
+    rows. Pure and backend-agnostic: reused unchanged by jobs/resolve_identities.py on
+    Databricks, and by this module's own (reference-only) run_matching."""
     members_by_pgid: dict[str, list[str]] = {}
     for record_key, entry in new_crosswalk.items():
         members_by_pgid.setdefault(entry.patient_global_id, []).append(record_key)
@@ -705,8 +709,8 @@ def _write_tables(
     con.execute("CREATE OR REPLACE TABLE serving.crosswalk AS SELECT * FROM crosswalk_df")
 
     # Append, not replace: identity_events is a permanent audit trail of create/merge/split
-    # history across every run (PROJECT_CONSTITUTION.md #9's storage layout lists it with no
-    # expiration, and its whole purpose is tracking identity changes *over time*) -- unlike
+    # history across every run, with no expiration -- its whole purpose is tracking
+    # identity changes *over time* -- unlike
     # crosswalk, which is legitimately a current-state table safe to replace wholesale each
     # run because resolve_crosswalk's `new_crosswalk` already carries every prior entry
     # forward. Replacing this table each run silently discarded every earlier run's history;

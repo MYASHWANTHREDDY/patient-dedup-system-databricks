@@ -1,7 +1,7 @@
-"""Tier 2 statistical quality checks (PROJECT_CONSTITUTION.md #14) -- warn and surface on
-the dashboard, never halt the pipeline. Tier 1 structural checks are dbt tests (conservation,
-uniqueness, referential integrity) and halt on failure; that boundary is deliberate --
-Tier 1 catches bugs, Tier 2 catches drift worth a human's attention.
+"""Tier 2 statistical quality checks -- warn and surface for a human to review, never
+halt the pipeline. Tier 1 structural checks (conservation, uniqueness, referential
+integrity) are a separate, harder boundary; that split is deliberate -- Tier 1 catches
+bugs, Tier 2 catches drift worth a human's attention.
 """
 
 from __future__ import annotations
@@ -57,7 +57,7 @@ def check_block_skew(
     block_stats: pd.DataFrame, *, max_share: float = DEFAULT_MAX_BLOCK_SHARE
 ) -> ValidationResult:
     """Largest block's share of all blocked records, per pass -- the skew analysis
-    (PROJECT_CONSTITUTION.md #12) surfaced as a single number worth watching over time."""
+    surfaced as a single number worth watching over time."""
     if block_stats.empty:
         return ValidationResult("block_skew", PASS, 0.0, "no blocks to evaluate")
     total_records = block_stats["record_count"].sum()

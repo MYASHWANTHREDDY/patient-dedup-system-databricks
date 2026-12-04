@@ -1,7 +1,7 @@
 """Connected components on auto-match edges, plus guards against the transitive closure
-problem (PROJECT_CONSTITUTION.md #13.1-13.2): A~B and B~C doesn't imply A~C. Chained weak
-links can produce over-merged monster clusters -- the most dangerous failure mode (P13:
-false merges are the expensive error). A flagged cluster is never silently merged.
+problem: A~B and B~C doesn't imply A~C. Chained weak links can produce over-merged monster
+clusters -- the most dangerous failure mode, since false merges are the expensive error.
+A flagged cluster is never silently merged.
 """
 
 from __future__ import annotations
@@ -88,7 +88,7 @@ def build_clusters(
 
 def finalize_cluster_membership(clusters: list[Cluster]) -> dict[str, tuple[str, ...]]:
     """record_key -> the full member tuple of its finalized cluster. Flagged clusters are
-    never merged (P13: when uncertain, do not merge) -- each member maps to a singleton
+    never merged -- when uncertain, do not merge -- each member maps to a singleton
     cluster of just itself instead of the full (uncertain) group."""
     membership: dict[str, tuple[str, ...]] = {}
     for cluster in clusters:

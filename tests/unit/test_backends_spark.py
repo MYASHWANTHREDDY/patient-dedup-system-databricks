@@ -1,10 +1,9 @@
 """mdm.backends.spark's mapInPandas scoring and DataFrame-join connected components,
 exercised against a real (local) SparkSession -- these functions only do anything
 meaningful once actual Spark execution is involved, unlike the rest of mdm's pure-Python
-logic. See docs/design-decisions.md, Phase 12, for the Windows-only quirks this module's
-local dry-run tooling had to work around (none of which apply here: this test only reads
-data Spark already holds in memory and collects via toPandas(), the one code path proven
-not to need winutils.exe)."""
+logic. This test only reads data Spark already holds in memory and collects via
+toPandas() -- the one code path proven not to need winutils.exe on Windows, where some of
+this module's other local dry-run tooling needs a workaround (not exercised here)."""
 
 from datetime import date
 
@@ -104,9 +103,9 @@ def test_build_clusters_flags_low_density_and_oversized_clusters(spark):
     assert chain_row.confidence == pytest.approx(2 / 3)
     assert not chain_row.flagged
     # members' actual contents, not just size/scored_pairs/confidence/flagged -- a real
-    # bug (see docs/design-decisions.md, Phase 13) shipped an empty `members` array to
-    # BigQuery on every row while every other column stayed correct, undetected until
-    # then because nothing asserted on this column specifically.
+    # bug in an earlier version of this logic shipped an empty `members` array on every
+    # row while every other column stayed correct, undetected until then because nothing
+    # asserted on this column specifically.
     triangle_row = next(r for r in lenient.values() if r.scored_pairs == 3)
     assert set(triangle_row.members) == {"A", "B", "C"}
     assert set(chain_row.members) == {"D", "E", "F"}

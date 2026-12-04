@@ -1,8 +1,8 @@
--- Stage 3, part 3: two-threshold triage (PROJECT_CONSTITUTION.md #11.5, ported from
--- mdm.triage.decide unchanged). Two thresholds, not one, because false merges and false
--- splits don't cost the same: a single cutoff silently asserts they do. Thresholds come
--- from databricks.yml's threshold_upper/threshold_lower -- see docs/threshold-derivation.md
--- for how they were measured and why they differ from config/matching.yml's dev tier.
+-- Stage 3, part 3: two-threshold triage (ported from mdm.triage.decide unchanged). Two
+-- thresholds, not one, because false merges and false splits don't cost the same: a
+-- single cutoff silently asserts they do. Thresholds come from databricks.yml's
+-- threshold_upper/threshold_lower -- see docs/threshold-derivation.md for how they were
+-- measured.
 
 CREATE OR REFRESH MATERIALIZED VIEW ${mdm.catalog}.matching.triage_decisions
 COMMENT 'Every scored pair, classified auto_match / review / non_match against threshold_upper/threshold_lower.'

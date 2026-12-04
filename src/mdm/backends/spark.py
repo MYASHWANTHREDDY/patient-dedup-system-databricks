@@ -1,4 +1,4 @@
-"""Spark backend (PROJECT_CONSTITUTION.md #8 -- "one codebase, two backends"). The pure
+"""Spark backend -- one codebase, two backends. The pure
 comparator/scoring functions in mdm.comparators / mdm.scoring are unchanged; only how
 they're invoked differs. Locally (mdm.pipeline) they're called via a Python loop over a
 pandas DataFrame; here, the identical functions run inside `mapInPandas`, once per Spark
@@ -60,8 +60,7 @@ def join_pairs_with_records(candidate_pairs, patient_normalized):
     that's actually large (hundreds of millions of rows at the scale tier). A shuffle join
     would shuffle both sides of *both* joins below; broadcasting the small side sends it to
     every executor once and then joins locally, no shuffle at all -- the difference between
-    a few dollars and a potentially very large Dataproc bill at scale (see
-    docs/design-decisions.md, Phase 14)."""
+    a few dollars and a potentially very large compute bill at scale."""
     from pyspark.sql.functions import broadcast
 
     side_a = broadcast(patient_normalized)

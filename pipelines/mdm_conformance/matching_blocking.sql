@@ -1,8 +1,8 @@
 -- Stage 3, part 1: blocking (ported from dbt/models/blocking/{block_keys,block_stats,
 -- candidate_pairs}.sql, unchanged logic -- same four passes as config/matching.yml's
 -- blocking.passes, same max_block_size=1000 oversized-block exclusion). Blocking recall is
--- a hard ceiling on system recall (PROJECT_CONSTITUTION.md #12): everything scored in the
--- next stage can only ever be a pair that showed up here.
+-- a hard ceiling on system recall: everything scored in the next stage can only ever be a
+-- pair that showed up here.
 
 CREATE OR REFRESH MATERIALIZED VIEW ${mdm.catalog}.matching.block_keys
 COMMENT 'One row per (record_key, blocking_pass, block_key) -- the unpivoted form. A pass with any null key column is skipped for that record, not emitted as a block with nothing to join on.'

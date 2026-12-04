@@ -1,6 +1,6 @@
 -- Layer 1, join-path fact domains (medical history, medical claims, pharmacy claims) and
--- the Path B vendor_id_map -- docs/domain-linking-strategy.md's vendor matrix, unchanged
--- from the original project. Field-naming is already consistent across vendors within each
+-- the Path B vendor_id_map -- the vendor matrix, unchanged from the original project.
+-- Field-naming is already consistent across vendors within each
 -- domain (src/mdm/generator/facts.py), so no per-vendor dialect handling is needed here the
 -- way member eligibility needs it.
 

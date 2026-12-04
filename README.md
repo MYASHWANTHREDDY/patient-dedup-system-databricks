@@ -88,7 +88,7 @@ Built and reviewed one stage at a time:
 | 5 | Steward review + decision logging | done |
 | 5b | Threshold re-tuning from steward decisions | done |
 | 6 | Databricks App steward workbench | done |
-| 7 | Final docs / cleanup | in progress (this doc, `docs/migration-from-gcp.md`) |
+| 7 | Final docs / cleanup | done |
 
 ## Quick start
 

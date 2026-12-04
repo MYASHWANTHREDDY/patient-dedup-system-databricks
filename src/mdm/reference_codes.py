@@ -1,12 +1,12 @@
-"""Real medical code reference tables (Phase 18, PROJECT_CONSTITUTION.md) -- ICD-10-CM, NDC,
-HCPCS Level II, and LOINC, sourced from live public APIs by scripts/fetch_reference_codes.py
-and stored as config/reference/*.csv. Loaded here the same way config/nicknames.yml is
-loaded elsewhere in this project: read once into a plain dict, handed to whatever needs it --
-the fact-table generator (Phase 19/20), to sample a real code; validation, to confirm a
-generated code is real rather than invented (P3).
+"""Real medical code reference tables -- ICD-10-CM, NDC, HCPCS Level II, and LOINC,
+sourced from live public APIs by scripts/fetch_reference_codes.py and stored as
+config/reference/*.csv. Loaded here the same way config/nicknames.yml is loaded elsewhere
+in this project: read once into a plain dict, handed to whatever needs it -- the
+fact-table generator, to sample a real code; validation, to confirm a generated code is
+real rather than invented.
 
-No CPT: it's AMA-copyrighted and this project holds no license (see
-docs/domain-linking-strategy.md). HCPCS Level II fills the same procedure-coding role.
+No CPT: it's AMA-copyrighted and this project holds no license. HCPCS Level II fills the
+same procedure-coding role.
 """
 
 from __future__ import annotations

@@ -1,10 +1,9 @@
-"""Synthetic fact-domain records (Phase 19, PROJECT_CONSTITUTION.md) -- medical history,
-medical claims, and pharmacy claims for the same identities the member/eligibility domain
-already generates. Grain is per-event, per-claim, per-fill -- many rows per identity, never
-deduplicated, unlike the one-record-per-appearance member domain.
+"""Synthetic fact-domain records -- medical history, medical claims, and pharmacy claims
+for the same identities the member/eligibility domain already generates. Grain is
+per-event, per-claim, per-fill -- many rows per identity, never deduplicated, unlike the
+one-record-per-appearance member domain.
 
-Which vendor sends which domain, and by which path, is fixed by
-docs/domain-linking-strategy.md -- not re-derived here:
+Which vendor sends which domain, and by which path, is fixed here, not re-derived:
 
     VENDOR_A: medical_history (Path A), medical_claims (Path A), pharmacy_claims (Path B)
     VENDOR_B: medical_claims (Path A)
@@ -75,10 +74,10 @@ PHARMACY_CLAIMS_VENDORS = ("VENDOR_A", "VENDOR_C")  # all Path B
 ENCOUNTER_TYPES = ("office_visit", "hospitalization", "diagnosis_only", "telehealth", "urgent_care")
 CLAIM_STATUSES = ("paid", "denied", "pending")
 
-# Fixed, not date.today() -- event/claim/fill dates must be a pure function of the seed
-# (P6). Using "now" would make the same --seed produce different output depending on which
-# day the generator happens to run, which is exactly the reproducibility bug P6 exists to
-# rule out. Any 2-3 year window is fine; this one just has to never change.
+# Fixed, not date.today() -- event/claim/fill dates must be a pure function of the seed.
+# Using "now" would make the same --seed produce different output depending on which day
+# the generator happens to run, which is exactly the reproducibility bug this rules out.
+# Any 2-3 year window is fine; this one just has to never change.
 DEFAULT_WINDOW_START = date(2023, 1, 1)
 DEFAULT_WINDOW_END = date(2026, 1, 1)
 

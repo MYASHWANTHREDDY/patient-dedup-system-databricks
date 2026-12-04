@@ -1,6 +1,6 @@
-"""Threshold sweep: precision-recall curve and empirical threshold selection
-(PROJECT_CONSTITUTION.md #11.5). `upper` = lowest score where precision >= 0.99; `lower` =
-highest score where recall >= 0.99. Set empirically, not by taste.
+"""Threshold sweep: precision-recall curve and empirical threshold selection.
+`upper` = lowest score where precision >= 0.99; `lower` = highest score where
+recall >= 0.99. Set empirically, not by taste.
 """
 
 from __future__ import annotations

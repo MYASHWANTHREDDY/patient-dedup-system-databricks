@@ -1,5 +1,5 @@
-"""Crosswalk resolution (PROJECT_CONSTITUTION.md #13.4) -- the answer to "what happens if
-you run this twice." record_key -> patient_global_id, stable across runs:
+"""Crosswalk resolution -- the answer to "what happens if you run this twice."
+record_key -> patient_global_id, stable across runs:
 
     zero existing IDs among a cluster's members -> mint a new patient_global_id
     exactly one existing ID                     -> reuse it (identity persists)

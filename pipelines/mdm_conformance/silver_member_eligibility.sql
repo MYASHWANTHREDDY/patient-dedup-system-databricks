@@ -1,5 +1,5 @@
--- Layer 2 conformance for member eligibility (PROJECT_CONSTITUTION.md's Layer 1 -> Layer 2
--- contract): unify three vendor schemas, parse dates, standardize gender, strip SSN to
+-- Layer 2 conformance for member eligibility (the Layer 1 -> Layer 2 contract): unify
+-- three vendor schemas, parse dates, standardize gender, strip SSN to
 -- digits-only. A malformed record is quarantined with its reason recorded, never silently
 -- dropped and never a pipeline crash. Lakeflow's own `ON VIOLATION FAIL UPDATE` would halt
 -- the *entire* pipeline on one bad row, which is wrong for data that arrives messy by

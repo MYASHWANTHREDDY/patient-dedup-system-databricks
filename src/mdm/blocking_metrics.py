@@ -1,6 +1,6 @@
-"""Blocking metrics (PROJECT_CONSTITUTION.md #12): Reduction Ratio and Pair Completeness,
-per pass and unioned. Blocking recall is a hard ceiling on system recall -- these numbers
-say exactly how much ceiling was traded for tractability.
+"""Blocking metrics: Reduction Ratio and Pair Completeness, per pass and unioned.
+Blocking recall is a hard ceiling on system recall -- these numbers say exactly how much
+ceiling was traded for tractability.
 """
 
 from __future__ import annotations
@@ -54,7 +54,7 @@ def blocking_metrics_by_pass(
 def all_pairs_from_block_keys(block_keys_df: pd.DataFrame) -> set[PairKey]:
     """The uncapped candidate set -- every pair blocking would produce with no
     max_block_size exclusion, computed straight from matching.block_keys. Used to measure
-    what the size cap actually costs (PROJECT_CONSTITUTION.md #12)."""
+    what the size cap actually costs."""
     pairs: set[PairKey] = set()
     for _group_key, group in block_keys_df.groupby(["blocking_pass", "block_key"]):
         keys = sorted(group["record_key"].tolist())
