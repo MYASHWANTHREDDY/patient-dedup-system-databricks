@@ -1,0 +1,32 @@
+resources:
+  jobs:
+    mdm_matching:
+      name: mdm_matching
+      # Replaces airflow/dags/dedup_dag.py's orchestration: run the Lakeflow pipeline
+      # (bronze/silver/matching, full refresh -- see matching_clusters.py's comment on why),
+      # then resolve identities (crosswalk/golden records/gold layer), which is a Python job
+      # task rather than a Lakeflow dataset on purpose (see jobs/resolve_identities.py).
+      environments:
+        - environment_key: mdm_job_env
+          spec:
+            client: "4"
+            dependencies:
+              - /Volumes/${var.catalog}/bronze/landing/dist/mdm-0.1.0-py3-none-any.whl
+              - rapidfuzz==3.14.5
+              - pyyaml
+      tasks:
+        - task_key: run_pipeline
+          pipeline_task:
+            pipeline_id: ${resources.pipelines.mdm_conformance.id}
+            full_refresh: true
+        - task_key: resolve_identities
+          depends_on:
+            - task_key: run_pipeline
+          environment_key: mdm_job_env
+          spark_python_task:
+            python_file: ../jobs/resolve_identities.py
+            parameters:
+              - "--catalog"
+              - "${var.catalog}"
+              - "--tier"
+              - "${var.tier}"

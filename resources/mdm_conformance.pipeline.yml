@@ -1,0 +1,26 @@
+resources:
+  pipelines:
+    mdm_conformance:
+      name: mdm_conformance
+      catalog: ${var.catalog}
+      schema: bronze
+      serverless: true
+      channel: CURRENT
+      continuous: false
+      configuration:
+        mdm.catalog: ${var.catalog}
+        mdm.tier: ${var.tier}
+        mdm.threshold_upper: ${var.threshold_upper}
+        mdm.threshold_lower: ${var.threshold_lower}
+      # The mdm wheel ships the project's actual Fellegi-Sunter comparator/scoring code
+      # (src/mdm/comparators.py, scoring.py, backends/spark.py) unchanged, so the matching
+      # stage's Python datasets import and run it directly rather than reimplementing it in
+      # SQL. Built and landed by scripts/land_code_to_databricks.sh; re-run that script (then
+      # `bundle deploy`) after any change to src/mdm/.
+      environment:
+        dependencies:
+          - /Volumes/${var.catalog}/bronze/landing/dist/mdm-0.1.0-py3-none-any.whl
+          - rapidfuzz==3.14.5
+      libraries:
+        - glob:
+            include: ../pipelines/mdm_conformance/**

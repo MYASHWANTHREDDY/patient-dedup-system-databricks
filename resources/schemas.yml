@@ -1,0 +1,34 @@
+resources:
+  schemas:
+    bronze:
+      catalog_name: ${var.catalog}
+      name: bronze
+      comment: >
+        Layer 1 -- vendor data as received. Auto Loader ingestion from the landing volume,
+        no cleaning, no coercion. Dates stay STRING, in each vendor's own format.
+    silver:
+      catalog_name: ${var.catalog}
+      name: silver
+      comment: >
+        Layer 2 -- conformed, validated records. Critical conformance failures are
+        quarantined here with a reason, never silently dropped and never a pipeline crash.
+    matching:
+      catalog_name: ${var.catalog}
+      name: matching
+      comment: "Disposable matching intermediates: block keys, candidate pairs, pair scores."
+    gold:
+      catalog_name: ${var.catalog}
+      name: gold
+      comment: >
+        Golden records, crosswalk, member summaries, match metrics, and steward threshold
+        suggestions.
+
+  volumes:
+    landing:
+      catalog_name: ${var.catalog}
+      schema_name: bronze
+      name: landing
+      volume_type: MANAGED
+      comment: >
+        Vendor Parquet drops and reference-code CSVs land here before Auto Loader picks
+        them up. Written by scripts/land_to_databricks.sh.

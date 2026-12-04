@@ -1,0 +1,48 @@
+bundle:
+  name: mdm-databricks
+
+variables:
+  catalog:
+    description: >
+      Unity Catalog catalog name. Create it once manually (see
+      setup/00_catalog_and_volumes.sql) before the first `databricks bundle deploy` --
+      bundles manage schemas/volumes/pipelines/jobs/apps within a catalog, not the catalog
+      itself (that needs metastore-admin, which on a Free Edition workspace just means
+      "run it once as yourself").
+    default: mdm
+  tier:
+    description: >
+      Which generated data tier (ci or dev) the pipeline reads from the landing volume.
+      Override with: databricks bundle deploy --var="tier=ci"
+    default: dev
+  threshold_upper:
+    description: >
+      Fellegi-Sunter auto-match cutoff for the databricks dev tier. NOT copied from the
+      original project's config/matching.yml (its dev-tier upper/lower are both 9.5203 --
+      a single clamped cutoff with a zero-width review band, measured there too, see that
+      file's comments). Measured here via the same method (scripts/threshold_sweep's
+      find_thresholds: lowest score with precision >= 0.99), run against this
+      Databricks-computed dev-tier score distribution and its own ground truth --
+      reproduces the same qualitative finding (review band collapses when the two
+      independent precision/recall targets are clamped together) at a different exact
+      number, which is expected: this is a fresh generator run, not the original's cached
+      data. See docs/threshold-derivation.md for the full measured curve and the reasoning
+      below.
+    default: "20.7812"
+  threshold_lower:
+    description: >
+      The recall-based cutoff (highest score with recall >= 0.99) from the same sweep,
+      deliberately left UNCLAMPED against threshold_upper instead of min()'d down to it.
+      Clamping is exactly what produces a zero-width band; left as independently measured,
+      the two cutoffs bracket a real, data-grounded gray zone (478 pairs on the dev tier)
+      for the steward workbench to review, rather than an arbitrary padding value. Still
+      honest: both numbers come straight from the measured precision-recall curve, nothing
+      invented.
+    default: "11.0768"
+
+include:
+  - resources/*.yml
+
+targets:
+  dev:
+    default: true

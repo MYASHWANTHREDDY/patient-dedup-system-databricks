@@ -1,0 +1,25 @@
+# Runtime dependencies for the Databricks-native project. See docs/migration-from-gcp.md
+# for what used to be here (duckdb, dbt-*, fastapi/uvicorn, etc.) and why it's gone.
+
+# Config loading.
+PyYAML==6.0.2
+
+# Synthetic data generation.
+Faker==33.1.0
+pyarrow==18.1.0
+
+# Comparators (name/DOB/SSN similarity) and record handling.
+rapidfuzz==3.14.5
+pandas==3.0.3
+
+# Local testing of mdm.backends.spark / Lakeflow Python dataset logic before it runs on a
+# real pipeline; the actual Databricks runtime provides its own Spark.
+pyspark==4.2.0
+
+# Stage 5: steward decision CLI runs SQL against a warehouse via the user's own CLI
+# profile auth, no Databricks Connect needed locally.
+databricks-sdk==0.172.0
+
+# Temporary: the pre-port Streamlit dashboard (dashboard/), kept only as UI reference while
+# building the Stage 6 Databricks App. Remove this and dashboard/ together once Stage 6 ships.
+streamlit==1.59.2
