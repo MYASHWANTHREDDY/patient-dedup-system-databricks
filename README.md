@@ -87,7 +87,7 @@ Built and reviewed one stage at a time:
 | 4 | Gold layer: crosswalk, survivorship, `member_360` | done |
 | 5 | Steward review + decision logging | done |
 | 5b | Threshold re-tuning from steward decisions | done |
-| 6 | Databricks App steward workbench | pending |
+| 6 | Databricks App steward workbench | done |
 | 7 | Final docs / cleanup | in progress (this doc, `docs/migration-from-gcp.md`) |
 
 ## Quick start
@@ -139,6 +139,8 @@ pytest
   how a confirmed merge feeds back into matching.
 - **[docs/threshold-retuning.md](docs/threshold-retuning.md)** — using accumulated steward
   decisions as real labels to recommend new thresholds, without auto-applying them.
+- **[docs/steward-workbench.md](docs/steward-workbench.md)** — the Databricks App itself:
+  pages, auth model, and what was actually verified vs. not.
 
 ## Repository map
 
@@ -152,7 +154,7 @@ src/mdm/            Comparator/scoring/clustering/crosswalk/survivorship logic (
 src/mdm/backends/   Spark execution boundary -- the code Lakeflow imports unchanged
 src/mdm/generator/  Deterministic synthetic data generator
 scripts/            CLI entry points: generate data, land to Databricks, steward decisions
-dashboard/          Pre-port Streamlit dashboard, kept as UI reference for Stage 6 only
+app/                Stage 6 steward workbench: Databricks App (Streamlit)
 tests/              Unit tests for the pure matching/crosswalk/survivorship logic
 docs/               Migration history, threshold derivation, steward review design
 databricks.yml      Asset Bundle entry point (targets, variables)

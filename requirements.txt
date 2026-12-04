@@ -20,6 +20,6 @@ pyspark==4.2.0
 # profile auth, no Databricks Connect needed locally.
 databricks-sdk==0.172.0
 
-# Temporary: the pre-port Streamlit dashboard (dashboard/), kept only as UI reference while
-# building the Stage 6 Databricks App. Remove this and dashboard/ together once Stage 6 ships.
-streamlit==1.59.2
+# Stage 6's Databricks App (app/) is Streamlit-based, but runs on the App platform's own
+# pre-installed Streamlit -- app/requirements.txt deliberately doesn't pin it either (see
+# that file's comment). Nothing in this repo's local dev/test loop needs streamlit.

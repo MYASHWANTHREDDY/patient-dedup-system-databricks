@@ -1,0 +1,11 @@
+resources:
+  apps:
+    steward_workbench:
+      name: ${var.app_name}
+      description: "Stage 6: steward review workbench for mdm.gold.review_queue"
+      source_code_path: ../app
+      resources:
+        - name: sql-warehouse
+          sql_warehouse:
+            id: ${var.warehouse_id}
+            permission: CAN_USE

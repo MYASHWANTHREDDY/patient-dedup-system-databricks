@@ -1,0 +1,5 @@
+# pandas is deliberately NOT pinned here -- the App runtime pre-installs a version
+# compatible with its own pre-installed Streamlit/gradio/databricks-sql-connector; pinning
+# pandas==3.0.3 (this repo's own requirements.txt version) broke that compatibility set on
+# deploy (streamlit<3, gradio<3.0, databricks-sql-connector<2.3.0 all conflict with it).
+databricks-sdk==0.172.0

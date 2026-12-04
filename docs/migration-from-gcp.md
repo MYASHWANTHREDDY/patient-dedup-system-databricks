@@ -61,12 +61,13 @@ Unity Catalog / Lakeflow / Databricks Jobs make the thing they existed for unnec
   need recalibrating from scratch.
 - **The GCP Streamlit Cloud demo deployment wiring** (`.devcontainer/`, `.env.example`'s
   GCP/Airflow variables) — not meaningful on Databricks.
+- **The original `dashboard/` Streamlit app and `.streamlit/` config** — kept only
+  temporarily as a UI reference while building Stage 6's Databricks App (it read a local
+  DuckDB file and wouldn't have run as-is against Delta tables). Deleted once `app/`
+  shipped and was verified against the real workspace.
 
 ## What's kept temporarily, as build reference only
 
-- **`dashboard/` and `.streamlit/`** — the original Streamlit dashboard, kept only as a UI
-  reference while building Stage 6's Databricks App. It reads a local DuckDB file and
-  won't run as-is against Delta tables; it will be deleted once the Databricks App ships.
 - **`src/mdm/pipeline.py`'s match-path functions** (`run_matchpath_matching`,
   `asymmetric_candidate_pairs`, `resolve_new_record`, and their DuckDB-querying helpers) —
   the original asymmetric-matching logic for `pharmacy_info`/`lab_results` (domains with no
@@ -85,7 +86,7 @@ This port is being built in numbered stages, each reviewed before the next start
 4. Gold layer: crosswalk, golden-record survivorship, `member_360`, metrics
 5. Steward review: `gold.steward_decisions`, confirmed-merge feedback into clustering
 5b. Threshold re-tuning using accumulated steward decisions (pending)
-6. Databricks App steward workbench, replacing the reference `dashboard/` (pending)
+6. Databricks App steward workbench (`app/`), replacing the reference `dashboard/`
 7. Final docs and repo cleanup (this document is part of that)
 
 Stages 1-5 are done and verified against a real Databricks Free Edition workspace at every

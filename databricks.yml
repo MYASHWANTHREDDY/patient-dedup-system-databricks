@@ -39,6 +39,20 @@ variables:
       honest: both numbers come straight from the measured precision-recall curve, nothing
       invented.
     default: "11.0768"
+  warehouse_id:
+    description: >
+      SQL warehouse the Stage 6 steward workbench App queries through. Workspace-specific
+      -- override per environment with --var="warehouse_id=...". This default is this
+      project's own Free Edition workspace's warehouse, found via
+      `databricks experimental aitools tools get-default-warehouse`.
+    default: "c9bf0a5d4fe90d64"
+  app_name:
+    description: >
+      Databricks App name (workspace-global, max 30 chars). Defaults to a per-developer
+      name so more than one person can deploy this app into the same workspace without
+      colliding; a future shared/production target should override this with a stable
+      name instead (there is only a dev target today).
+    default: "mdm-steward-${workspace.current_user.domain_friendly_name}"
 
 include:
   - resources/*.yml
