@@ -39,18 +39,27 @@ def get_sp_client() -> WorkspaceClient:
     return WorkspaceClient()
 
 
-def get_current_steward() -> str:
+def get_current_steward() -> tuple[str, str | None]:
     """The logged-in steward's email, from their forwarded token -- not the app's service
-    principal. Falls back to 'unknown' if there's no forwarded token (e.g. a local dev run
-    outside the App proxy, where this header simply won't be present)."""
+    principal. auth_type="pat" is required: the app's own OAuth service-principal
+    credentials (DATABRICKS_CLIENT_ID/SECRET) are already in the environment, and without
+    forcing the auth method the SDK sees both that and this explicit token and refuses to
+    guess, raising "more than one authorization method configured: oauth and pat" instead
+    of resolving the identity (found via a real decision logged as "unknown" in use).
+    Returns ('unknown', reason) instead of silently swallowing any other failure -- a
+    decision logged as 'unknown' with no explanation in the moment is much harder to make
+    sense of after the fact than a warning shown right when it happens."""
     user_token = st.context.headers.get("x-forwarded-access-token")
     if not user_token:
-        return "unknown"
+        return "unknown", (
+            "No forwarded identity token on this request (expected for a local dev run "
+            "outside the App proxy)."
+        )
     try:
-        w = WorkspaceClient(host=Config().host, token=user_token)
-        return w.current_user.me().user_name
-    except Exception:
-        return "unknown"
+        w = WorkspaceClient(host=Config().host, token=user_token, auth_type="pat")
+        return w.current_user.me().user_name, None
+    except Exception as e:
+        return "unknown", f"Could not verify your identity ({e})."
 
 
 def _execute(statement: str, params: list[Param] | None = None):
@@ -119,14 +128,23 @@ def log_decision(
     )
 
 
+steward, identity_warning = get_current_steward()
+
 st.title("MDM Steward Workbench")
-st.caption(f"Catalog: `{CATALOG}` -- logged in as `{get_current_steward()}`")
+st.caption(f"Catalog: `{CATALOG}` -- logged in as `{steward}`")
+if identity_warning:
+    st.warning(identity_warning)
 
 tab_review, tab_history, tab_metrics = st.tabs(
     ["Review queue", "Decision history", "Pipeline metrics"]
 )
 
 with tab_review:
+    total_pending = int(
+        run_query(
+            f"SELECT count(*) AS n FROM {CATALOG}.gold.review_queue WHERE status = 'pending'"
+        ).iloc[0]["n"]
+    )
     queue = run_query(f"""
         SELECT record_key_a, record_key_b, score
         FROM {CATALOG}.gold.review_queue
@@ -139,7 +157,14 @@ with tab_review:
         st.info("No pending gray-zone pairs right now.")
     else:
         queue["score"] = queue["score"].astype(float)
-        st.write(f"{len(queue)} pending pair(s) (showing up to 200, highest score first).")
+        # total_pending, not len(queue) -- the query above is capped at 200 rows for the
+        # dropdown, so len(queue) silently reads as "200" once there are more than 200
+        # pending pairs, understating the real total (found via a real click-through: the
+        # dropdown showed 200 while this tab's own total is 476).
+        shown_note = (
+            f" (showing top {len(queue)} by score)" if total_pending > len(queue) else ""
+        )
+        st.write(f"{total_pending} pending pair(s) total{shown_note}.")
 
         options = [
             f"{row.record_key_a}  <->  {row.record_key_b}   (score {row.score:.4f})"
@@ -185,9 +210,7 @@ with tab_review:
                 if not reason.strip():
                     st.error("A reason is required.")
                 else:
-                    log_decision(
-                        record_key_a, record_key_b, score, decision, get_current_steward(), reason
-                    )
+                    log_decision(record_key_a, record_key_b, score, decision, steward, reason)
                     st.success(f"Logged: {decision} on ({record_key_a}, {record_key_b}).")
                     st.rerun()
 
@@ -201,6 +224,20 @@ with tab_history:
     if history.empty:
         st.info("No decisions logged yet.")
     else:
+        history["decided_at"] = pd.to_datetime(history["decided_at"]).dt.strftime(
+            "%Y-%m-%d %H:%M:%S UTC"
+        )
+        history = history.rename(
+            columns={
+                "decided_at": "Decided At",
+                "decision": "Decision",
+                "decided_by": "Decided By",
+                "score": "Score",
+                "record_key_a": "Record A",
+                "record_key_b": "Record B",
+                "reason": "Reason",
+            }
+        )
         st.dataframe(history, use_container_width=True)
 
 with tab_metrics:
