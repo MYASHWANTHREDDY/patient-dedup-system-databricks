@@ -86,7 +86,7 @@ Built and reviewed one stage at a time:
 | 3 | Matching: blocking, scoring, triage, clustering | done |
 | 4 | Gold layer: crosswalk, survivorship, `member_360` | done |
 | 5 | Steward review + decision logging | done |
-| 5b | Threshold re-tuning from steward decisions | pending |
+| 5b | Threshold re-tuning from steward decisions | done |
 | 6 | Databricks App steward workbench | pending |
 | 7 | Final docs / cleanup | in progress (this doc, `docs/migration-from-gcp.md`) |
 
@@ -137,6 +137,8 @@ pytest
   review thresholds were measured on this workspace.
 - **[docs/steward-review.md](docs/steward-review.md)** — the steward decision schema and
   how a confirmed merge feeds back into matching.
+- **[docs/threshold-retuning.md](docs/threshold-retuning.md)** — using accumulated steward
+  decisions as real labels to recommend new thresholds, without auto-applying them.
 
 ## Repository map
 
