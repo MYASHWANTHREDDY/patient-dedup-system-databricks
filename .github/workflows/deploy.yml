@@ -1,0 +1,34 @@
+name: Deploy
+
+# Manual only. Deploys the bundle (schemas, pipeline, job, app, dashboard, alerts) to the
+# workspace named by the DATABRICKS_HOST / DATABRICKS_TOKEN secrets of the chosen
+# environment. It does not land data or the mdm wheel and does not run the job; after the
+# first deploy, or whenever src/mdm/ changes, run `make land-code` locally, then run the
+# job. Configure a GitHub environment named "dev" with required reviewers to gate this.
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Bundle target
+        required: true
+        default: dev
+        type: choice
+        options: [dev]
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: ${{ inputs.target }}
+    env:
+      DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
+      DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: databricks/setup-cli@main
+
+      - name: Validate
+        run: databricks bundle validate --target ${{ inputs.target }}
+
+      - name: Deploy
+        run: databricks bundle deploy --target ${{ inputs.target }}

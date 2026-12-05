@@ -5,10 +5,12 @@ on:
     branches: [main]
   pull_request:
 
-# No Databricks credentials anywhere in this workflow: it only exercises the pure
-# comparator/scoring/clustering/crosswalk/survivorship logic in src/mdm/, which needs no
-# workspace to test. Deploying/running the real Lakeflow pipeline and Databricks Job
-# happens by hand against a real workspace (see README.md's Quick start), not in CI.
+# The `ci` job needs no Databricks credentials: it only exercises the pure
+# comparator/scoring/clustering/crosswalk/survivorship logic in src/mdm/. The
+# `bundle-validate` job checks the bundle against the real workspace when the
+# DATABRICKS_HOST / DATABRICKS_TOKEN repository secrets exist, and skips itself otherwise
+# (forks and pull requests from forks never get secrets). Deploying is a separate, manual
+# workflow: .github/workflows/deploy.yml.
 jobs:
   ci:
     runs-on: ubuntu-latest
@@ -32,3 +34,29 @@ jobs:
 
       - name: Unit tests
         run: pytest tests/unit -q
+
+  bundle-validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
+      DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check for workspace credentials
+        id: creds
+        run: |
+          if [ -n "$DATABRICKS_HOST" ] && [ -n "$DATABRICKS_TOKEN" ]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "No Databricks secrets configured; skipping bundle validation."
+          fi
+
+      - uses: databricks/setup-cli@main
+        if: steps.creds.outputs.available == 'true'
+
+      - name: Validate bundle
+        if: steps.creds.outputs.available == 'true'
+        run: databricks bundle validate

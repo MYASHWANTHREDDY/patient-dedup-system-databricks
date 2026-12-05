@@ -1,0 +1,54 @@
+# SQL alerts (needs Databricks CLI >= 0.279.0). Notifications go to whoever deploys the
+# bundle. Both alerts are evaluated by the bundle's SQL warehouse once a day.
+resources:
+  alerts:
+    review_backlog_high:
+      display_name: "[${bundle.target}] MDM review backlog above 1000 pairs"
+      query_text: >-
+        SELECT count(*) AS pending_pairs
+        FROM ${var.catalog}.gold.review_queue
+        WHERE status = 'pending'
+      warehouse_id: ${var.warehouse_id}
+      evaluation:
+        comparison_operator: GREATER_THAN
+        source:
+          name: pending_pairs
+          display: pending_pairs
+        threshold:
+          value:
+            double_value: 1000
+        notification:
+          notify_on_ok: false
+          subscriptions:
+            - user_email: ${workspace.current_user.userName}
+      schedule:
+        pause_status: UNPAUSED
+        quartz_cron_schedule: "0 0 8 * * ?"
+        timezone_id: America/Chicago
+
+    quality_gate_problems:
+      display_name: "[${bundle.target}] MDM latest run has failing or warning quality checks"
+      # gold.quality_results is written by jobs/quality_gate.py, so this alert reports an
+      # error until the job has run once after deploy.
+      query_text: >-
+        SELECT count(*) AS flagged_checks
+        FROM ${var.catalog}.gold.quality_results
+        WHERE status <> 'pass'
+          AND run_id = (SELECT max(run_id) FROM ${var.catalog}.gold.quality_results)
+      warehouse_id: ${var.warehouse_id}
+      evaluation:
+        comparison_operator: GREATER_THAN
+        source:
+          name: flagged_checks
+          display: flagged_checks
+        threshold:
+          value:
+            double_value: 0
+        notification:
+          notify_on_ok: false
+          subscriptions:
+            - user_email: ${workspace.current_user.userName}
+      schedule:
+        pause_status: UNPAUSED
+        quartz_cron_schedule: "0 15 8 * * ?"
+        timezone_id: America/Chicago
