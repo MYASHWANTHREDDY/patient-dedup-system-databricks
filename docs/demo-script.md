@@ -5,7 +5,7 @@ Screen Recording) or any screen recorder; narrate live or record silent and add 
 afterward — either works. Trim dead air in QuickTime/iMovie after recording; it's far
 easier to over-record and cut than to nail the timing live.
 
-Total target: ~2:00. Times are guides, not strict cue points — pause on whichever screen
+Total target: ~2:15. Times are guides, not strict cue points — pause on whichever screen
 makes the point, don't rush just to hit a number.
 
 ---
@@ -69,20 +69,36 @@ SELECT precision, recall, f1, num_golden_records FROM mdm.gold.evaluation_metric
 
 ---
 
-**1:40–1:55 — The loop closes** *(screen: Pipeline metrics tab, before/after)*
+**1:40–1:50 — The loop closes** *(screen: Pipeline metrics tab, before/after)*
 
 > "That decision doesn't just sit in a log — it feeds back into the real identity graph."
 
-If you have a before/after pair of numbers ready (pending count dropping, golden records
-dropping by one after the gold job reruns), show it directly: "Pending review dropped
-from 477 to 476, golden records from 25,201 to 25,200 — one merge, confirmed and applied."
+Read the before/after numbers live off the Pipeline metrics tab rather than quoting a
+fixed pair here — they shift every time a steward decision gets applied, so whatever you
+see when you record is the real "before," and the rerun's result is the real "after." (For
+reference, the first time this was demonstrated end-to-end, one merge took pending from
+477 to 476 and golden records from 25,201 to 25,200 — don't expect those exact numbers on
+your run.)
 
 If you don't want to wait for a live job run on camera, say this over a split-screen or
 quick cut between two screenshots of the metrics tab instead.
 
 ---
 
-**1:55–2:00 — Close**
+**1:50–2:05 — The dashboard: the whole system on one page** *(screen: the MDM System
+Overview dashboard)*
+
+> "That same change shows up one level up, too — not just in the workbench, but in the
+> system dashboard everyone else looks at."
+
+Scroll through the three sections: KPIs and pipeline health, match quality and lineage,
+then steward activity. Pause on **Steward activity** — point at the review-queue-by-status
+chart and the decisions-per-day bar: "Same numbers, same source tables, just rolled up for
+anyone who isn't a steward."
+
+---
+
+**2:05–2:15 — Close**
 
 > "Built entirely on Databricks — Unity Catalog, Lakeflow, Jobs, Apps, Asset Bundles.
 > Code's on GitHub, link below."
@@ -94,9 +110,9 @@ need to read it aloud).
 
 ## Recording checklist
 
-- [ ] Wake the app and the SQL warehouse *before* you start recording (hit the app URL
-  once, wait ~30s if it was asleep) — dead air waiting for cold-start isn't a good look
-  on camera.
+- [ ] Wake the app, the dashboard, and the SQL warehouse *before* you start recording (open
+  each once, wait ~30s if it was asleep) — dead air waiting for cold-start isn't a good
+  look on camera.
 - [ ] Have the gray-zone pair you'll merge already picked out, so you're not scrolling
   live looking for a good example.
 - [ ] Zoom your browser in a bit (Cmd+Plus) before recording — small UI text is unreadable

@@ -17,8 +17,11 @@ Same method as the original project's `mdm.threshold_sweep.find_thresholds`, run
    evaluation).
 3. A precision-recall curve over all 60,803 distinct candidate pairs, grouped into 174
    distinct score values.
-4. `find_thresholds`: `upper` = lowest score where precision >= 0.99; `lower` = highest
-   score where recall >= 0.99, normally clamped to `min(lower, upper)`.
+4. `find_thresholds`, generically: `upper` = lowest score where precision >= 0.99;
+   `lower` = highest score where recall >= 0.99, normally clamped to `min(lower, upper)`.
+   **On this data those two generic labels get swapped at assignment time** -- see
+   "Why the band isn't clamped here" below. The table marks each row by which measurement
+   produced it, not by its final `databricks.yml` name, to avoid exactly that confusion.
 
 ## What was measured
 
@@ -28,11 +31,11 @@ Same method as the original project's `mdm.threshold_sweep.find_thresholds`, run
 | 21.47 | 1.0000 | 0.9864 |
 | 20.93 | 0.9995 | 0.9896 |
 | 20.83 | 0.9995 | 0.9896 |
-| **20.78** | **0.9994** | **0.9917** | <- recall first reaches 0.99 here (unclamped "lower")
+| **20.78** | **0.9994** | **0.9917** | <- recall first reaches 0.99 here (the generic "lower" candidate; becomes `threshold_upper` = 20.7812 below)
 | 16.20 | 0.9969 | 0.9969 |
 | 12.68 | 0.9912 | 0.9999 |
 | 12.50 | 0.9911 | 1.0000 |
-| **11.08** | **0.9904** | **1.0000** | <- precision last stays >= 0.99 here ("upper")
+| **11.08** | **0.9904** | **1.0000** | <- precision last stays >= 0.99 here (the generic "upper" candidate; becomes `threshold_lower` = 11.0768 below)
 | (below) | < 0.99 | 1.0000 |
 
 Best achievable F1 on this data: 0.9969 -- in the same range as the original project's
@@ -52,12 +55,17 @@ checks `score >= upper` first. On this data, exactly that crossing happens: reca
 collapse the review band to zero width -- reproducing the original project's own dev-tier
 finding, but leaving the steward workbench (Stage 5) nothing to review.
 
-Instead, both independently-measured cutoffs are kept as-is: `upper = 20.7812` (the
-recall-based cutoff), `lower = 11.0768` (the precision-based cutoff). Every number is still
-directly measured from the real score distribution -- nothing invented or padded -- the
-only change from the original method is not discarding one of the two measurements. This
-produces a real, data-grounded review band: 478 of the 60,803 candidate pairs (0.8%), with
-27,431 auto-matched and 32,894 non-matched.
+Instead, both independently-measured cutoffs are kept, but assigned to `databricks.yml`'s
+`threshold_upper`/`threshold_lower` by which number is numerically larger, not by which
+measurement produced it: **`threshold_upper = 20.7812`** is the *recall*-based cutoff
+(generically `find_thresholds`' "lower"), and **`threshold_lower = 11.0768`** is the
+*precision*-based cutoff (generically its "upper"). That swap is exactly what turns a
+crossed pair into a usable band -- `triage.decide()` only cares that
+`threshold_lower < threshold_upper`, not which measurement each one came from. Every
+number is still directly measured from the real score distribution -- nothing invented or
+padded -- the only change from the original method is not discarding one of the two
+measurements. This produces a real, data-grounded review band: 478 of the 60,803
+candidate pairs (0.8%), with 27,431 auto-matched and 32,894 non-matched.
 
 This is a tier-specific, documented departure from the upstream `config/matching.yml`
 values, made explicitly to support Stage 5's steward review workflow -- not a claim that it

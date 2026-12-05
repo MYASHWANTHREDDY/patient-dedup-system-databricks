@@ -1,0 +1,6 @@
+resources:
+  dashboards:
+    mdm_system_overview:
+      display_name: "MDM System Overview"
+      warehouse_id: ${var.warehouse_id}
+      file_path: ./mdm_system_overview.lvdash.json

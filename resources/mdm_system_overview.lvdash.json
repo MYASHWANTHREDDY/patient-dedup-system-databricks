@@ -1,0 +1,1673 @@
+{
+  "datasets": [
+    {
+      "config": {
+        "comment": "Candidate pairs awaiting or receiving steward review",
+        "dimensions": [
+          {
+            "expr": "status",
+            "name": "status"
+          }
+        ],
+        "measures": [
+          {
+            "expr": "COUNT(1)",
+            "name": "review_pairs"
+          },
+          {
+            "expr": "COUNT(1) FILTER (WHERE status = 'pending')",
+            "name": "pending_pairs"
+          }
+        ],
+        "source": "mdm.gold.review_queue",
+        "version": "1.1"
+      },
+      "displayName": "Review Queue",
+      "name": "review_queue"
+    },
+    {
+      "config": {
+        "comment": "True/false positives and false negatives from the latest evaluation run, one row per error type",
+        "dimensions": [
+          {
+            "expr": "metric",
+            "name": "metric"
+          }
+        ],
+        "measures": [
+          {
+            "expr": "SUM(`metric_value`)",
+            "name": "error_count"
+          }
+        ],
+        "source": "WITH latest AS (\n  SELECT true_positives, false_positives, false_negatives\n  FROM mdm.gold.evaluation_metrics\n  QUALIFY DENSE_RANK() OVER (ORDER BY run_id DESC) = 1\n) SELECT 'true_positives' AS metric, true_positives AS metric_value FROM latest UNION ALL SELECT 'false_positives', false_positives FROM latest UNION ALL SELECT 'false_negatives', false_negatives FROM latest",
+        "version": "1.1"
+      },
+      "displayName": "Latest Run Match Errors",
+      "name": "eval_errors"
+    },
+    {
+      "config": {
+        "comment": "Precision, recall and F1 from the latest MDM evaluation run",
+        "dimensions": [
+          {
+            "expr": "run_id",
+            "name": "run_id"
+          }
+        ],
+        "measures": [
+          {
+            "expr": "MAX(`precision`)",
+            "name": "latest_precision"
+          },
+          {
+            "expr": "MAX(`recall`)",
+            "name": "latest_recall"
+          },
+          {
+            "expr": "MAX(`f1`)",
+            "name": "latest_f1"
+          }
+        ],
+        "source": "SELECT run_id, `precision`, `recall`, `f1` FROM mdm.gold.evaluation_metrics QUALIFY DENSE_RANK() OVER (ORDER BY run_id DESC) = 1",
+        "version": "1.1"
+      },
+      "displayName": "Latest Evaluation Metrics",
+      "name": "eval_metrics"
+    },
+    {
+      "config": {
+        "comment": "Normalized patient records per source vendor",
+        "dimensions": [
+          {
+            "expr": "source_vendor",
+            "name": "source_vendor"
+          }
+        ],
+        "measures": [
+          {
+            "expr": "COUNT(1)",
+            "name": "normalized_records"
+          },
+          {
+            "expr": "MAX(date_format(`normalized_at`, 'yyyy-MM-dd HH:mm'))",
+            "name": "latest_normalized_utc"
+          }
+        ],
+        "source": "mdm.silver.patient_normalized",
+        "version": "1.1"
+      },
+      "displayName": "Normalized Patients",
+      "name": "patient_normalized"
+    },
+    {
+      "config": {
+        "comment": "Quarantined record count, aggregated to a single row so the counter always renders (shows 0 when the table is empty)",
+        "measures": [
+          {
+            "expr": "SUM(`quarantined_records`)",
+            "name": "quarantined_records"
+          }
+        ],
+        "source": "SELECT COUNT(*) AS quarantined_records FROM mdm.silver.patient_quarantine",
+        "version": "1.1"
+      },
+      "displayName": "Patient Quarantine",
+      "name": "patient_quarantine"
+    },
+    {
+      "config": {
+        "comment": "Golden patient identities - one row per golden record",
+        "dimensions": [
+          {
+            "expr": "source_record_count",
+            "name": "source_record_count"
+          }
+        ],
+        "measures": [
+          {
+            "expr": "COUNT(1)",
+            "name": "golden_records"
+          }
+        ],
+        "source": "mdm.gold.membership",
+        "version": "1.1"
+      },
+      "displayName": "Golden Membership",
+      "name": "membership"
+    },
+    {
+      "config": {
+        "comment": "Human steward decisions on review pairs",
+        "dimensions": [
+          {
+            "expr": "decision",
+            "name": "decision"
+          },
+          {
+            "expr": "decided_at",
+            "name": "decided_at"
+          }
+        ],
+        "measures": [
+          {
+            "expr": "COUNT(1)",
+            "name": "decisions"
+          }
+        ],
+        "source": "mdm.gold.steward_decisions",
+        "version": "1.1"
+      },
+      "displayName": "Steward Decisions",
+      "name": "steward_decisions"
+    },
+    {
+      "config": {
+        "comment": "Golden record merge and retire events by type",
+        "dimensions": [
+          {
+            "expr": "event_type",
+            "name": "event_type"
+          }
+        ],
+        "measures": [
+          {
+            "expr": "COUNT(1)",
+            "name": "events"
+          }
+        ],
+        "source": "mdm.gold.identity_events",
+        "version": "1.1"
+      },
+      "displayName": "Identity Events",
+      "name": "identity_events"
+    },
+    {
+      "config": {
+        "comment": "Candidate pair match scores bucketed in widths of 2",
+        "dimensions": [
+          {
+            "expr": "score_bucket",
+            "name": "score_bucket"
+          }
+        ],
+        "measures": [
+          {
+            "expr": "COUNT(1)",
+            "name": "pair_count"
+          }
+        ],
+        "source": "SELECT FLOOR(score / 2) * 2 AS score_bucket FROM mdm.matching.scored_pairs",
+        "version": "1.1"
+      },
+      "displayName": "Scored Pairs Histogram",
+      "name": "scored_pairs"
+    },
+    {
+      "config": {
+        "comment": "Scored pairs classified as auto_match / review / non_match",
+        "dimensions": [
+          {
+            "expr": "decision",
+            "name": "decision"
+          }
+        ],
+        "measures": [
+          {
+            "expr": "COUNT(1)",
+            "name": "pair_count"
+          }
+        ],
+        "source": "mdm.matching.triage_decisions",
+        "version": "1.1"
+      },
+      "displayName": "Triage Decisions",
+      "name": "triage_decisions"
+    },
+    {
+      "config": {
+        "comment": "Winning source and rule per golden-record field",
+        "dimensions": [
+          {
+            "expr": "field_name",
+            "name": "field_name"
+          },
+          {
+            "expr": "rule_applied",
+            "name": "rule_applied"
+          },
+          {
+            "expr": "source_vendor",
+            "name": "source_vendor"
+          }
+        ],
+        "measures": [
+          {
+            "expr": "COUNT(1)",
+            "name": "field_assignments"
+          }
+        ],
+        "source": "mdm.gold.field_lineage",
+        "version": "1.1"
+      },
+      "displayName": "Field Lineage",
+      "name": "field_lineage"
+    }
+  ],
+  "pages": [
+    {
+      "displayName": "Overview",
+      "layout": [
+        {
+          "position": {
+            "height": 2,
+            "width": 12,
+            "x": 0,
+            "y": 0
+          },
+          "widget": {
+            "name": "kpi_header",
+            "spec": {
+              "encodings": {
+                "text": {
+                  "fields": [],
+                  "lines": [
+                    "## 📊 1 · KPI Overview\n",
+                    "Current state of patient identity resolution: golden record volume, latest match quality, and backlog."
+                  ]
+                }
+              },
+              "version": 1,
+              "widgetType": "text"
+            }
+          }
+        },
+        {
+          "position": {
+            "height": 2,
+            "width": 4,
+            "x": 0,
+            "y": 2
+          },
+          "widget": {
+            "name": "kpi_golden_records",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "membership",
+                  "disaggregated": false,
+                  "fields": [
+                    {
+                      "expression": "MEASURE(`golden_records`)",
+                      "name": "measure(golden_records)"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "data": {
+                "queryName": "main_query"
+              },
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(golden_records)",
+                  "format": {
+                    "abbreviation": "none",
+                    "type": "number-plain"
+                  },
+                  "rowNumber": 0
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "fields": [],
+                  "value": "Golden Records"
+                }
+              },
+              "style": {
+                "fontColor": {
+                  "dark": "#6CB6F5",
+                  "light": "#1B6EC2"
+                }
+              },
+              "version": 2,
+              "widgetType": "counter"
+            }
+          }
+        },
+        {
+          "position": {
+            "height": 2,
+            "width": 4,
+            "x": 4,
+            "y": 2
+          },
+          "widget": {
+            "name": "kpi_precision",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "eval_metrics",
+                  "disaggregated": false,
+                  "fields": [
+                    {
+                      "expression": "MEASURE(`latest_precision`)",
+                      "name": "measure(latest_precision)"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "data": {
+                "queryName": "main_query"
+              },
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(latest_precision)",
+                  "format": {
+                    "decimalPlaces": {
+                      "places": 2,
+                      "type": "exact"
+                    },
+                    "type": "number-percent"
+                  },
+                  "rowNumber": 0
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "fields": [],
+                  "value": "Match Precision (Latest Run)"
+                }
+              },
+              "style": {
+                "fontColor": {
+                  "dark": "#4FD394",
+                  "light": "#1E8A57"
+                }
+              },
+              "version": 2,
+              "widgetType": "counter"
+            }
+          }
+        },
+        {
+          "position": {
+            "height": 2,
+            "width": 4,
+            "x": 8,
+            "y": 2
+          },
+          "widget": {
+            "name": "kpi_recall",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "eval_metrics",
+                  "disaggregated": false,
+                  "fields": [
+                    {
+                      "expression": "MEASURE(`latest_recall`)",
+                      "name": "measure(latest_recall)"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "data": {
+                "queryName": "main_query"
+              },
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(latest_recall)",
+                  "format": {
+                    "decimalPlaces": {
+                      "places": 2,
+                      "type": "exact"
+                    },
+                    "type": "number-percent"
+                  },
+                  "rowNumber": 0
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "fields": [],
+                  "value": "Match Recall (Latest Run)"
+                }
+              },
+              "style": {
+                "fontColor": {
+                  "dark": "#BDA5F5",
+                  "light": "#6D3FC4"
+                }
+              },
+              "version": 2,
+              "widgetType": "counter"
+            }
+          }
+        },
+        {
+          "position": {
+            "height": 2,
+            "width": 4,
+            "x": 0,
+            "y": 4
+          },
+          "widget": {
+            "name": "kpi_f1",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "eval_metrics",
+                  "disaggregated": false,
+                  "fields": [
+                    {
+                      "expression": "MEASURE(`latest_f1`)",
+                      "name": "measure(latest_f1)"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "data": {
+                "queryName": "main_query"
+              },
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(latest_f1)",
+                  "format": {
+                    "decimalPlaces": {
+                      "places": 2,
+                      "type": "exact"
+                    },
+                    "type": "number-percent"
+                  },
+                  "rowNumber": 0
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "fields": [],
+                  "value": "Match F1 (Latest Run)"
+                }
+              },
+              "style": {
+                "fontColor": {
+                  "dark": "#31D9C6",
+                  "light": "#0E8073"
+                }
+              },
+              "version": 2,
+              "widgetType": "counter"
+            }
+          }
+        },
+        {
+          "position": {
+            "height": 2,
+            "width": 4,
+            "x": 4,
+            "y": 4
+          },
+          "widget": {
+            "name": "kpi_pending_pairs",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "review_queue",
+                  "disaggregated": false,
+                  "fields": [
+                    {
+                      "expression": "MEASURE(`pending_pairs`)",
+                      "name": "measure(pending_pairs)"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "data": {
+                "queryName": "main_query"
+              },
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(pending_pairs)",
+                  "rowNumber": 0
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "fields": [],
+                  "value": "Pending Review Pairs"
+                }
+              },
+              "style": {
+                "fontColor": {
+                  "dark": "#F5B84D",
+                  "light": "#B0760A"
+                }
+              },
+              "version": 2,
+              "widgetType": "counter"
+            }
+          }
+        },
+        {
+          "position": {
+            "height": 2,
+            "width": 4,
+            "x": 8,
+            "y": 4
+          },
+          "widget": {
+            "name": "kpi_quarantined",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "patient_quarantine",
+                  "disaggregated": false,
+                  "fields": [
+                    {
+                      "expression": "MEASURE(`quarantined_records`)",
+                      "name": "measure(quarantined_records)"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "data": {
+                "queryName": "main_query"
+              },
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(quarantined_records)",
+                  "rowNumber": 0
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "fields": [],
+                  "value": "Quarantined Records"
+                }
+              },
+              "style": {
+                "fontColor": {
+                  "dark": "#F08A80",
+                  "light": "#C2412F"
+                }
+              },
+              "version": 2,
+              "widgetType": "counter"
+            }
+          }
+        },
+        {
+          "position": {
+            "height": 2,
+            "width": 12,
+            "x": 0,
+            "y": 6
+          },
+          "widget": {
+            "name": "pipeline_header",
+            "spec": {
+              "encodings": {
+                "text": {
+                  "fields": [],
+                  "lines": [
+                    "## 🛠️ 2 · Pipeline Health\n",
+                    "Throughput and holdouts across source vendors, plus the latest normalization timestamp."
+                  ]
+                }
+              },
+              "version": 1,
+              "widgetType": "text"
+            }
+          }
+        },
+        {
+          "position": {
+            "height": 4,
+            "width": 4,
+            "x": 0,
+            "y": 8
+          },
+          "widget": {
+            "name": "pipeline_vendor_records",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "patient_normalized",
+                  "disaggregated": false,
+                  "fields": [
+                    {
+                      "expression": "`source_vendor`",
+                      "name": "source_vendor"
+                    },
+                    {
+                      "expression": "MEASURE(`normalized_records`)",
+                      "name": "measure(normalized_records)"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "data": {
+                "queryName": "main_query"
+              },
+              "encodings": {
+                "color": {
+                  "fieldName": "source_vendor",
+                  "scale": {
+                    "mappings": [
+                      {
+                        "color": "#3B82F6",
+                        "value": "VENDOR_A"
+                      },
+                      {
+                        "color": "#8B5CF6",
+                        "value": "VENDOR_B"
+                      },
+                      {
+                        "color": "#14B8A6",
+                        "value": "VENDOR_C"
+                      }
+                    ],
+                    "type": "categorical"
+                  }
+                },
+                "x": {
+                  "displayName": "source_vendor",
+                  "fieldName": "source_vendor",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "displayName": "normalized_records",
+                  "fieldName": "measure(normalized_records)",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "fields": [],
+                  "value": "Records by Source Vendor"
+                }
+              },
+              "version": 3,
+              "widgetType": "bar"
+            }
+          }
+        },
+        {
+          "position": {
+            "height": 4,
+            "width": 4,
+            "x": 8,
+            "y": 8
+          },
+          "widget": {
+            "name": "pipeline_freshness",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "patient_normalized",
+                  "disaggregated": false,
+                  "fields": [
+                    {
+                      "expression": "MEASURE(`latest_normalized_utc`)",
+                      "name": "measure(latest_normalized_utc)"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "data": {
+                "queryName": "main_query"
+              },
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(latest_normalized_utc)",
+                  "format": {
+                    "date": "year-month-day",
+                    "leadingZeros": true,
+                    "time": "locale-hour-minute",
+                    "type": "date-time"
+                  },
+                  "rowNumber": 0,
+                  "style": {
+                    "fontSize": 20
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "fields": [],
+                  "value": "Data Freshness (Last Normalized)"
+                }
+              },
+              "version": 2,
+              "widgetType": "counter"
+            }
+          }
+        },
+        {
+          "position": {
+            "height": 2,
+            "width": 12,
+            "x": 0,
+            "y": 12
+          },
+          "widget": {
+            "name": "match_header",
+            "spec": {
+              "encodings": {
+                "text": {
+                  "fields": [],
+                  "lines": [
+                    "## 🎯 3 · Match Quality\n",
+                    "Triage outcomes, score distribution, and error counts from the latest evaluation run."
+                  ]
+                }
+              },
+              "version": 1,
+              "widgetType": "text"
+            }
+          }
+        },
+        {
+          "position": {
+            "height": 4,
+            "width": 4,
+            "x": 0,
+            "y": 14
+          },
+          "widget": {
+            "name": "match_triage_outcomes",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "triage_decisions",
+                  "disaggregated": false,
+                  "fields": [
+                    {
+                      "expression": "`decision`",
+                      "name": "decision"
+                    },
+                    {
+                      "expression": "MEASURE(`pair_count`)",
+                      "name": "measure(pair_count)"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "data": {
+                "queryName": "main_query"
+              },
+              "encodings": {
+                "color": {
+                  "fieldName": "decision",
+                  "scale": {
+                    "mappings": [
+                      {
+                        "color": "#2EAD6D",
+                        "value": "auto_match"
+                      },
+                      {
+                        "color": "#F5A623",
+                        "value": "review"
+                      },
+                      {
+                        "color": "#E5594F",
+                        "value": "non_match"
+                      }
+                    ],
+                    "type": "categorical"
+                  }
+                },
+                "x": {
+                  "displayName": "decision",
+                  "fieldName": "decision",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "displayName": "pair_count",
+                  "fieldName": "measure(pair_count)",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "fields": [],
+                  "value": "Triage Decisions by Outcome"
+                }
+              },
+              "version": 3,
+              "widgetType": "bar"
+            }
+          }
+        },
+        {
+          "position": {
+            "height": 4,
+            "width": 4,
+            "x": 4,
+            "y": 14
+          },
+          "widget": {
+            "name": "match_score_histogram",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "scored_pairs",
+                  "disaggregated": false,
+                  "fields": [
+                    {
+                      "expression": "`score_bucket`",
+                      "name": "score_bucket"
+                    },
+                    {
+                      "expression": "MEASURE(`pair_count`)",
+                      "name": "measure(pair_count)"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "data": {
+                "queryName": "main_query"
+              },
+              "encodings": {
+                "x": {
+                  "displayName": "Fellegi-Sunter score",
+                  "fieldName": "score_bucket",
+                  "scale": {
+                    "sort": {
+                      "by": "natural-order"
+                    },
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "displayName": "pairs",
+                  "fieldName": "measure(pair_count)",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "fields": [],
+                  "value": "Match Score Distribution (Buckets of 2)"
+                }
+              },
+              "mark": {
+                "colors": [
+                  "#14B8A6"
+                ]
+              },
+              "version": 3,
+              "widgetType": "bar"
+            }
+          }
+        },
+        {
+          "position": {
+            "height": 4,
+            "width": 4,
+            "x": 8,
+            "y": 14
+          },
+          "widget": {
+            "name": "match_errors",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "eval_errors",
+                  "disaggregated": false,
+                  "fields": [
+                    {
+                      "expression": "`metric`",
+                      "name": "metric"
+                    },
+                    {
+                      "expression": "MEASURE(`error_count`)",
+                      "name": "measure(error_count)"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "data": {
+                "queryName": "main_query"
+              },
+              "encodings": {
+                "color": {
+                  "fieldName": "metric",
+                  "scale": {
+                    "mappings": [
+                      {
+                        "color": "#2EAD6D",
+                        "value": "true_positives"
+                      },
+                      {
+                        "color": "#E5594F",
+                        "value": "false_positives"
+                      },
+                      {
+                        "color": "#F5A623",
+                        "value": "false_negatives"
+                      }
+                    ],
+                    "type": "categorical"
+                  }
+                },
+                "x": {
+                  "displayName": "metric",
+                  "fieldName": "metric",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "displayName": "error_count",
+                  "fieldName": "measure(error_count)",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "fields": [],
+                  "value": "Latest Run Pair Outcomes (TP / FP / FN)"
+                }
+              },
+              "version": 3,
+              "widgetType": "bar"
+            }
+          }
+        },
+        {
+          "position": {
+            "height": 2,
+            "width": 12,
+            "x": 0,
+            "y": 18
+          },
+          "widget": {
+            "name": "lineage_header",
+            "spec": {
+              "encodings": {
+                "text": {
+                  "fields": [],
+                  "lines": [
+                    "## 🧬 4 · Golden Records & Lineage\n",
+                    "Golden record composition, merge/retire events, and which source wins each field."
+                  ]
+                }
+              },
+              "version": 1,
+              "widgetType": "text"
+            }
+          }
+        },
+        {
+          "position": {
+            "height": 4,
+            "width": 3,
+            "x": 0,
+            "y": 20
+          },
+          "widget": {
+            "name": "golden_by_source_count",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "membership",
+                  "disaggregated": false,
+                  "fields": [
+                    {
+                      "expression": "`source_record_count`",
+                      "name": "source_record_count"
+                    },
+                    {
+                      "expression": "MEASURE(`golden_records`)",
+                      "name": "measure(golden_records)"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "data": {
+                "queryName": "main_query"
+              },
+              "encodings": {
+                "x": {
+                  "displayName": "source_record_count",
+                  "fieldName": "source_record_count",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "displayName": "golden_records",
+                  "fieldName": "measure(golden_records)",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "fields": [],
+                  "value": "Golden Records by Source Record Count"
+                }
+              },
+              "mark": {
+                "colors": [
+                  "#3B82F6"
+                ]
+              },
+              "version": 3,
+              "widgetType": "bar"
+            }
+          }
+        },
+        {
+          "position": {
+            "height": 4,
+            "width": 3,
+            "x": 3,
+            "y": 20
+          },
+          "widget": {
+            "name": "identity_events_by_type",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "identity_events",
+                  "disaggregated": false,
+                  "fields": [
+                    {
+                      "expression": "`event_type`",
+                      "name": "event_type"
+                    },
+                    {
+                      "expression": "MEASURE(`events`)",
+                      "name": "measure(events)"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "data": {
+                "queryName": "main_query"
+              },
+              "encodings": {
+                "color": {
+                  "fieldName": "event_type",
+                  "scale": {
+                    "mappings": [
+                      {
+                        "color": "#2EAD6D",
+                        "value": "create"
+                      },
+                      {
+                        "color": "#8B5CF6",
+                        "value": "merge"
+                      }
+                    ],
+                    "type": "categorical"
+                  }
+                },
+                "x": {
+                  "displayName": "event_type",
+                  "fieldName": "event_type",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "displayName": "events",
+                  "fieldName": "measure(events)",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "fields": [],
+                  "value": "Identity Events by Type"
+                }
+              },
+              "version": 3,
+              "widgetType": "bar"
+            }
+          }
+        },
+        {
+          "position": {
+            "height": 4,
+            "width": 3,
+            "x": 6,
+            "y": 20
+          },
+          "widget": {
+            "name": "field_wins_by_vendor",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "field_lineage",
+                  "disaggregated": false,
+                  "fields": [
+                    {
+                      "expression": "`source_vendor`",
+                      "name": "source_vendor"
+                    },
+                    {
+                      "expression": "MEASURE(`field_assignments`)",
+                      "name": "measure(field_assignments)"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "data": {
+                "queryName": "main_query"
+              },
+              "encodings": {
+                "color": {
+                  "fieldName": "source_vendor",
+                  "scale": {
+                    "mappings": [
+                      {
+                        "color": "#3B82F6",
+                        "value": "VENDOR_A"
+                      },
+                      {
+                        "color": "#8B5CF6",
+                        "value": "VENDOR_B"
+                      },
+                      {
+                        "color": "#14B8A6",
+                        "value": "VENDOR_C"
+                      }
+                    ],
+                    "type": "categorical"
+                  }
+                },
+                "x": {
+                  "displayName": "source_vendor",
+                  "fieldName": "source_vendor",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "displayName": "field_assignments",
+                  "fieldName": "measure(field_assignments)",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "fields": [],
+                  "value": "Field Wins by Source Vendor"
+                }
+              },
+              "version": 3,
+              "widgetType": "bar"
+            }
+          }
+        },
+        {
+          "position": {
+            "height": 4,
+            "width": 3,
+            "x": 9,
+            "y": 20
+          },
+          "widget": {
+            "name": "field_lineage_table",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "field_lineage",
+                  "disaggregated": false,
+                  "fields": [
+                    {
+                      "expression": "`field_name`",
+                      "name": "field_name"
+                    },
+                    {
+                      "expression": "`rule_applied`",
+                      "name": "rule_applied"
+                    },
+                    {
+                      "expression": "MEASURE(`field_assignments`)",
+                      "name": "measure(field_assignments)"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "data": {
+                "queryName": "main_query"
+              },
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "field_name"
+                  },
+                  {
+                    "fieldName": "rule_applied"
+                  },
+                  {
+                    "fieldName": "measure(field_assignments)"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Field Lineage Rules"
+              },
+              "version": 2,
+              "widgetType": "table"
+            }
+          }
+        },
+        {
+          "position": {
+            "height": 2,
+            "width": 8,
+            "x": 0,
+            "y": 24
+          },
+          "widget": {
+            "name": "steward_header",
+            "spec": {
+              "encodings": {
+                "text": {
+                  "fields": [],
+                  "lines": [
+                    "## 👩‍⚕️ 5 · Steward Activity\n",
+                    "Human review workload: queue status, decision outcomes, and daily throughput."
+                  ]
+                }
+              },
+              "version": 1,
+              "widgetType": "text"
+            }
+          }
+        },
+        {
+          "position": {
+            "height": 4,
+            "width": 4,
+            "x": 0,
+            "y": 26
+          },
+          "widget": {
+            "name": "review_queue_by_status",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "review_queue",
+                  "disaggregated": false,
+                  "fields": [
+                    {
+                      "expression": "`status`",
+                      "name": "status"
+                    },
+                    {
+                      "expression": "MEASURE(`review_pairs`)",
+                      "name": "measure(review_pairs)"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "data": {
+                "queryName": "main_query"
+              },
+              "encodings": {
+                "color": {
+                  "fieldName": "status",
+                  "scale": {
+                    "mappings": [
+                      {
+                        "color": "#F5A623",
+                        "value": "pending"
+                      },
+                      {
+                        "color": "#2EAD6D",
+                        "value": "merge"
+                      },
+                      {
+                        "color": "#E5594F",
+                        "value": "split"
+                      }
+                    ],
+                    "type": "categorical"
+                  }
+                },
+                "x": {
+                  "displayName": "status",
+                  "fieldName": "status",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "displayName": "review_pairs",
+                  "fieldName": "measure(review_pairs)",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "fields": [],
+                  "value": "Review Queue by Status"
+                }
+              },
+              "version": 3,
+              "widgetType": "bar"
+            }
+          }
+        },
+        {
+          "position": {
+            "height": 4,
+            "width": 4,
+            "x": 4,
+            "y": 26
+          },
+          "widget": {
+            "name": "steward_decisions_by_outcome",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "steward_decisions",
+                  "disaggregated": false,
+                  "fields": [
+                    {
+                      "expression": "`decision`",
+                      "name": "decision"
+                    },
+                    {
+                      "expression": "MEASURE(`decisions`)",
+                      "name": "measure(decisions)"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "data": {
+                "queryName": "main_query"
+              },
+              "encodings": {
+                "color": {
+                  "fieldName": "decision",
+                  "scale": {
+                    "mappings": [
+                      {
+                        "color": "#2EAD6D",
+                        "value": "merge"
+                      },
+                      {
+                        "color": "#E5594F",
+                        "value": "split"
+                      },
+                      {
+                        "color": "#98A2B3",
+                        "value": "defer"
+                      }
+                    ],
+                    "type": "categorical"
+                  }
+                },
+                "x": {
+                  "displayName": "decision",
+                  "fieldName": "decision",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "displayName": "decisions",
+                  "fieldName": "measure(decisions)",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "fields": [],
+                  "value": "Steward Decisions by Outcome"
+                }
+              },
+              "version": 3,
+              "widgetType": "bar"
+            }
+          }
+        },
+        {
+          "position": {
+            "height": 4,
+            "width": 4,
+            "x": 8,
+            "y": 26
+          },
+          "widget": {
+            "name": "steward_decisions_per_day",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "steward_decisions",
+                  "disaggregated": false,
+                  "fields": [
+                    {
+                      "expression": "DATE_TRUNC(\"DAY\", `decided_at`)",
+                      "name": "daily(decided_at)"
+                    },
+                    {
+                      "expression": "MEASURE(`decisions`)",
+                      "name": "measure(decisions)"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "data": {
+                "queryName": "main_query"
+              },
+              "encodings": {
+                "x": {
+                  "displayName": "Day",
+                  "fieldName": "daily(decided_at)",
+                  "scale": {
+                    "type": "temporal"
+                  }
+                },
+                "y": {
+                  "displayName": "decisions",
+                  "fieldName": "measure(decisions)",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "fields": [],
+                  "value": "Steward Decisions per Day"
+                }
+              },
+              "mark": {
+                "colors": [
+                  "#8B5CF6"
+                ]
+              },
+              "version": 3,
+              "widgetType": "bar"
+            }
+          }
+        },
+        {
+          "position": {
+            "height": 4,
+            "width": 4,
+            "x": 4,
+            "y": 8
+          },
+          "widget": {
+            "name": "quarantine_check_note",
+            "spec": {
+              "encodings": {
+                "text": {
+                  "fields": [],
+                  "lines": [
+                    "### No records quarantined in latest run\n",
+                    "\n",
+                    "All normalized patient records passed conformance checks — the quarantine table is currently empty (0 rows). The **Quarantined Records** counter above tracks this live."
+                  ]
+                }
+              },
+              "version": 1,
+              "widgetType": "text"
+            }
+          }
+        },
+        {
+          "position": {
+            "height": 2,
+            "width": 4,
+            "x": 8,
+            "y": 24
+          },
+          "widget": {
+            "name": "steward_app_link",
+            "spec": {
+              "encodings": {
+                "text": {
+                  "fields": [],
+                  "lines": [
+                    "#### 🧭 [Open the Steward Workbench app](https://mdm-steward-yashwanthreddynov1-7474651471200272.aws.databricksapps.com)\n",
+                    "Log merge / split / defer decisions"
+                  ]
+                }
+              },
+              "version": 1,
+              "widgetType": "text"
+            },
+            "specExtensions": {
+              "widgetBackgroundColor": {
+                "dark": "#332714",
+                "light": "#FCF3E4"
+              },
+              "widgetBorderColor": {
+                "dark": "#5A4620",
+                "light": "#F0D9AD"
+              }
+            }
+          }
+        }
+      ],
+      "layoutVersion": "GRID_V1",
+      "name": "f7fcb278",
+      "pageType": "PAGE_TYPE_CANVAS"
+    }
+  ],
+  "uiSettings": {
+    "applyModeEnabled": false,
+    "theme": {
+      "canvasBackgroundColor": {
+        "dark": "#1F272D",
+        "light": "#FAFAFB"
+      },
+      "fontColor": {
+        "dark": "#E8ECF0",
+        "light": "#11171C"
+      },
+      "selectionColor": {
+        "dark": "#8ACAFF",
+        "light": "#2272B4"
+      },
+      "widgetBackgroundColor": {
+        "dark": "#11171C",
+        "light": "#FFFFFF"
+      },
+      "widgetCornerRadius": 4,
+      "widgetHeaderAlignment": "LEFT"
+    }
+  }
+}
