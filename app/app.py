@@ -15,6 +15,7 @@ access token instead, via the identity-only scope every Databricks App gets by d
 
 from __future__ import annotations
 
+import json
 import os
 import time
 import uuid
@@ -135,8 +136,8 @@ st.caption(f"Catalog: `{CATALOG}` -- logged in as `{steward}`")
 if identity_warning:
     st.warning(identity_warning)
 
-tab_review, tab_history, tab_metrics = st.tabs(
-    ["Review queue", "Decision history", "Pipeline metrics"]
+tab_review, tab_history, tab_metrics, tab_tuning = st.tabs(
+    ["Review queue", "Decision history", "Pipeline metrics", "Threshold tuning"]
 )
 
 with tab_review:
@@ -272,3 +273,88 @@ with tab_metrics:
         ORDER BY recommended_at DESC LIMIT 20
     """)
     st.dataframe(recs, use_container_width=True)
+
+
+def log_threshold_approval(recommendation_id: str, decision: str, decided_by: str, note: str):
+    run_statement(f"""
+        CREATE TABLE IF NOT EXISTS {CATALOG}.gold.threshold_approvals (
+            approval_id STRING, recommendation_id STRING, decision STRING,
+            decided_by STRING, decided_at TIMESTAMP, note STRING
+        )
+    """)
+    run_statement(
+        f"""
+            INSERT INTO {CATALOG}.gold.threshold_approvals
+            (approval_id, recommendation_id, decision, decided_by, decided_at, note)
+            VALUES (:id, :rec, :decision, :by, :at, :note)
+        """,
+        params=[
+            Param(name="id", value=str(uuid.uuid4())),
+            Param(name="rec", value=recommendation_id),
+            Param(name="decision", value=decision),
+            Param(name="by", value=decided_by),
+            Param(name="at", value=datetime.now(UTC).isoformat(), type="TIMESTAMP"),
+            Param(name="note", value=note),
+        ],
+    )
+
+
+with tab_tuning:
+    st.write(
+        "Proposed thresholds from accumulated steward decisions. Approving here records the "
+        "decision for audit; it does not change the deployed thresholds. After approval, "
+        "run `python scripts/apply_approved_thresholds.py` and redeploy the bundle."
+    )
+    latest = run_query(f"""
+        SELECT recommendation_id, recommended_at, num_decisions, current_upper, current_lower,
+               recommended_upper, recommended_lower, impact_json
+        FROM {CATALOG}.gold.threshold_recommendations
+        WHERE recommended_upper IS NOT NULL
+        ORDER BY recommended_at DESC LIMIT 1
+    """)
+    if latest.empty:
+        st.info(
+            "No numeric recommendation yet. It needs at least 20 human decisions with both "
+            "a merge and a split."
+        )
+    else:
+        rec = latest.iloc[0]
+        c1, c2 = st.columns(2)
+        c1.metric(
+            "Current upper / lower",
+            f"{float(rec['current_upper']):.4f} / {float(rec['current_lower']):.4f}",
+        )
+        c2.metric(
+            "Recommended upper / lower",
+            f"{float(rec['recommended_upper']):.4f} / {float(rec['recommended_lower']):.4f}",
+        )
+        if rec["impact_json"]:
+            data = json.loads(rec["impact_json"])
+            table = pd.DataFrame(
+                {
+                    label: {
+                        "Auto-match": d["auto_match"],
+                        "Review": d["review"],
+                        "Non-match": d["non_match"],
+                        "False merges": d["false_merges"],
+                        "Missed matches": d["missed_matches"],
+                    }
+                    for label, d in (
+                        ("Current", data["current"]),
+                        ("Recommended", data["recommended"]),
+                    )
+                }
+            )
+            st.caption(
+                f"Where the {int(float(rec['num_decisions']))} steward-labeled pairs would land."
+            )
+            st.table(table)
+        with st.form("threshold_approval_form"):
+            verdict = st.radio("Decision", ("approve", "reject"), horizontal=True)
+            note = st.text_area("Note", placeholder="Why approve or reject")
+            if st.form_submit_button("Record decision"):
+                if not note.strip():
+                    st.error("A note is required.")
+                else:
+                    log_threshold_approval(rec["recommendation_id"], verdict, steward, note)
+                    st.success(f"Recorded: {verdict}.")

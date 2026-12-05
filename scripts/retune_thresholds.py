@@ -25,6 +25,7 @@ is a judgment call for this port, not a value carried over from the original pro
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import sys
 import uuid
@@ -37,9 +38,12 @@ from databricks.sdk import WorkspaceClient
 from databricks.sdk.service.sql import StatementParameterListItem as Param
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
+from mdm.arbitration import AUTO_DECIDER  # noqa: E402
+from mdm.retune import impact  # noqa: E402
 from mdm.threshold_sweep import find_thresholds, precision_recall_curve  # noqa: E402
 
 MIN_DECISIONS = 20
+AUTO_PREFIX = AUTO_DECIDER.split(":")[0]  # auto decisions aren't human labels
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -59,7 +63,7 @@ def fetch_labeled_decisions(
         warehouse_id=warehouse_id,
         statement=f"""
             WITH latest AS (
-                SELECT record_key_a, record_key_b, decision,
+                SELECT record_key_a, record_key_b, decision, decided_by,
                        row_number() OVER (
                            PARTITION BY record_key_a, record_key_b ORDER BY decided_at DESC
                        ) AS rn
@@ -70,6 +74,7 @@ def fetch_labeled_decisions(
             JOIN {catalog}.matching.scored_pairs s
               ON s.record_key_a = l.record_key_a AND s.record_key_b = l.record_key_b
             WHERE l.rn = 1 AND l.decision IN ('merge', 'split')
+              AND l.decided_by NOT LIKE '{AUTO_PREFIX}%'
         """,
         wait_timeout="30s",
     )
@@ -100,7 +105,9 @@ def log_recommendation(
     current_lower: float,
     recommended_upper: float | None,
     recommended_lower: float | None,
-) -> None:
+    impact_json: str | None = None,
+) -> str:
+    recommendation_id = str(uuid.uuid4())
     client.statement_execution.execute_statement(
         warehouse_id=warehouse_id,
         statement=f"""
@@ -113,15 +120,28 @@ def log_recommendation(
         """,
         wait_timeout="30s",
     )
+    # Added later (impact preview + approval flow). Idempotent: ignore "already exists".
+    try:
+        client.statement_execution.execute_statement(
+            warehouse_id=warehouse_id,
+            statement=(
+                f"ALTER TABLE {catalog}.gold.threshold_recommendations "
+                "ADD COLUMNS (impact_json STRING)"
+            ),
+            wait_timeout="30s",
+        )
+    except Exception:
+        pass
     client.statement_execution.execute_statement(
         warehouse_id=warehouse_id,
         statement=f"""
-            INSERT INTO {catalog}.gold.threshold_recommendations VALUES (
-                :id, :at, :n, :nm, :ns, :cu, :cl, :ru, :rl
-            )
+            INSERT INTO {catalog}.gold.threshold_recommendations
+            (recommendation_id, recommended_at, num_decisions, num_merge, num_split,
+             current_upper, current_lower, recommended_upper, recommended_lower, impact_json)
+            VALUES (:id, :at, :n, :nm, :ns, :cu, :cl, :ru, :rl, :ij)
         """,
         parameters=[
-            Param(name="id", value=str(uuid.uuid4())),
+            Param(name="id", value=recommendation_id),
             Param(name="at", value=datetime.now(UTC).isoformat(), type="TIMESTAMP"),
             Param(name="n", value=str(num_decisions), type="INT"),
             Param(name="nm", value=str(num_merge), type="INT"),
@@ -138,9 +158,11 @@ def log_recommendation(
                 value=str(recommended_lower) if recommended_lower is not None else None,
                 type="DOUBLE",
             ),
+            Param(name="ij", value=impact_json),
         ],
         wait_timeout="30s",
     )
+    return recommendation_id
 
 
 def main() -> None:
@@ -188,6 +210,15 @@ def main() -> None:
     recommended_upper, recommended_lower = find_thresholds(curve)
 
     print(f"Recommended thresholds: upper={recommended_upper} lower={recommended_lower}")
+
+    before = impact(scores, labels, upper=current_upper, lower=current_lower)
+    after = impact(scores, labels, upper=recommended_upper, lower=recommended_lower)
+    for name, i in (("current    ", before), ("recommended", after)):
+        print(
+            f"  {name}: auto={i.auto_match} review={i.review} non_match={i.non_match} "
+            f"false_merges={i.false_merges} missed_matches={i.missed_matches}"
+        )
+    impact_json = json.dumps({"current": before.as_dict(), "recommended": after.as_dict()})
     print(
         "Not applied automatically -- update databricks.yml's threshold_upper/"
         "threshold_lower variables by hand and redeploy if you want to use this."
@@ -204,6 +235,7 @@ def main() -> None:
         current_lower=current_lower,
         recommended_upper=recommended_upper,
         recommended_lower=recommended_lower,
+        impact_json=impact_json,
     )
 
 
