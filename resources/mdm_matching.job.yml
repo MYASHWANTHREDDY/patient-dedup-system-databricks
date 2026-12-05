@@ -19,9 +19,18 @@ resources:
           pipeline_task:
             pipeline_id: ${resources.pipelines.mdm_conformance.id}
             full_refresh: true
-        - task_key: resolve_identities
+        - task_key: quality_gate
           depends_on:
             - task_key: run_pipeline
+          environment_key: mdm_job_env
+          spark_python_task:
+            python_file: ../jobs/quality_gate.py
+            parameters:
+              - "--catalog"
+              - "${var.catalog}"
+        - task_key: resolve_identities
+          depends_on:
+            - task_key: quality_gate
           environment_key: mdm_job_env
           spark_python_task:
             python_file: ../jobs/resolve_identities.py
