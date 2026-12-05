@@ -24,7 +24,6 @@ data/
 .databricks/
 
 # Editors / OS / tooling
-.claude/
 .vscode/
 .idea/
 .DS_Store
