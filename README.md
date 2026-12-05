@@ -249,10 +249,11 @@ Every tile is a live query over the `mdm` tables (`gold.membership`,
 | **Unity Catalog** | Medallion schemas, managed Volumes, column-level PII masks, service-principal grants |
 | **Delta Lake** | Every table in bronze/silver/matching/gold |
 | **Lakeflow Declarative Pipelines** | `bronze` → `silver` → `matching` materialized views, with data-quality expectations |
-| **Databricks Jobs / Workflows** | Gold-layer crosswalk resolution, chained after the pipeline |
+| **Databricks Jobs / Workflows** | Input quality gates, then gold-layer crosswalk resolution, chained after the pipeline |
 | **Databricks Apps** | The Streamlit steward workbench — service-principal + on-behalf-of-user auth |
 | **Databricks Asset Bundles (DABs)** | Entire deployment: catalog setup, pipeline, job, app, all as code |
 | **AI/BI Dashboards** | The system overview dashboard: data health, match quality, lineage, steward activity |
+| **SQL Alerts** | Review-backlog and quality-gate alerts, defined in the bundle |
 | **SQL Warehouses** | Serverless compute behind both the app and ad-hoc querying |
 
 ## Built by debugging it for real, not just designing it
@@ -320,6 +321,9 @@ pytest
   pages, auth model, and what was actually verified vs. not.
 - **[docs/dashboard.md](docs/dashboard.md)** — the system overview dashboard: sections, the
   tables behind each tile, and how to refresh or re-export it.
+- **[docs/operations.md](docs/operations.md)** — quality gates, threshold approval, auto-arbitration,
+  alerts, CI and deployment, and which parts have been run live.
+- **[docs/decisions.md](docs/decisions.md)** — why it is built this way, and what each choice costs.
 - **[docs/demo-script.md](docs/demo-script.md)** — the 2-minute demo video script.
 
 <details>
