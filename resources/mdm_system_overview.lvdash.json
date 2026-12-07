@@ -252,6 +252,35 @@
       },
       "displayName": "Field Lineage",
       "name": "field_lineage"
+    },
+    {
+      "config": {
+        "comment": "Per-check pass/warn/fail status and value from the latest quality gate run",
+        "dimensions": [
+          {
+            "expr": "check_name",
+            "name": "check_name"
+          },
+          {
+            "expr": "status",
+            "name": "status"
+          },
+          {
+            "expr": "message",
+            "name": "message"
+          }
+        ],
+        "measures": [
+          {
+            "expr": "MAX(`value`)",
+            "name": "check_value"
+          }
+        ],
+        "source": "SELECT check_name, status, value, message FROM mdm.gold.quality_results QUALIFY DENSE_RANK() OVER (ORDER BY run_id DESC) = 1",
+        "version": "1.1"
+      },
+      "displayName": "Quality Gate Results",
+      "name": "quality_gate_results"
     }
   ],
   "pages": [
@@ -1638,6 +1667,95 @@
                 "dark": "#5A4620",
                 "light": "#F0D9AD"
               }
+            }
+          }
+        },
+        {
+          "position": {
+            "height": 2,
+            "width": 12,
+            "x": 0,
+            "y": 30
+          },
+          "widget": {
+            "name": "quality_gate_header",
+            "spec": {
+              "encodings": {
+                "text": {
+                  "fields": [],
+                  "lines": [
+                    "## Quality Gate\n"
+                  ]
+                }
+              },
+              "version": 1,
+              "widgetType": "text"
+            }
+          }
+        },
+        {
+          "position": {
+            "height": 4,
+            "width": 12,
+            "x": 0,
+            "y": 32
+          },
+          "widget": {
+            "name": "quality_gate_table",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "quality_gate_results",
+                  "disaggregated": false,
+                  "fields": [
+                    {
+                      "expression": "`check_name`",
+                      "name": "check_name"
+                    },
+                    {
+                      "expression": "`status`",
+                      "name": "status"
+                    },
+                    {
+                      "expression": "MEASURE(`check_value`)",
+                      "name": "measure(check_value)"
+                    },
+                    {
+                      "expression": "`message`",
+                      "name": "message"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "data": {
+                "queryName": "main_query"
+              },
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "check_name"
+                  },
+                  {
+                    "fieldName": "status"
+                  },
+                  {
+                    "displayName": "value",
+                    "fieldName": "measure(check_value)"
+                  },
+                  {
+                    "fieldName": "message"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Latest Quality Gate Run"
+              },
+              "version": 2,
+              "widgetType": "table"
             }
           }
         }

@@ -1,16 +1,12 @@
-# 2-minute demo video script
+# Demo video narration script (1:53)
 
-A shot-by-shot script for a screen recording. Record with QuickTime (Mac: File → New
-Screen Recording) or any screen recorder; narrate live or record silent and add captions
-afterward — either works. Trim dead air in QuickTime/iMovie after recording; it's far
-easier to over-record and cut than to nail the timing live.
-
-Total target: ~2:15. Times are guides, not strict cue points — pause on whichever screen
-makes the point, don't rush just to hit a number.
+Matches the cut of the recorded demo video. Timestamps are cues into that footage, not a
+shooting guide — the video is already recorded; this script is for laying narration over
+it. Numbers below are live measurements pulled from the `mdm` catalog, not placeholders.
 
 ---
 
-**0:00–0:15 — The problem** *(talking head or a title card over the README)*
+**0:00–0:12 — The problem** *(talking head or a title card over the README)*
 
 > "Three healthcare vendors send patient data. No shared ID between them. The same
 > person can show up as 'Robert Smith' at one vendor and a typo'd 'Bob Smith' at another
@@ -20,43 +16,42 @@ makes the point, don't rush just to hit a number.
 
 ---
 
-**0:15–0:35 — Architecture, fast** *(screen: Catalog Explorer, `mdm` catalog expanded)*
+**0:12–0:27 — Architecture, fast** *(screen: Catalog Explorer, `mdm` catalog expanded)*
 
 > "Medallion architecture on Unity Catalog — bronze is raw vendor data, as-is, three
 > different schemas on purpose. Silver is cleaned and PII-masked. Gold is the resolved
 > identity: golden records, crosswalk, member 360."
 
 Click into `bronze` → a table, then `silver` → `patient_normalized`, then `gold` →
-`member_demographics`. A few seconds each, just enough to show real tables with real
-columns.
+`member_demographics`.
 
 ---
 
-**0:35–0:55 — The pipeline runs it** *(screen: Lakeflow Pipelines UI, `mdm_conformance`)*
+**0:27–0:42 — The pipeline runs it** *(screen: Lakeflow Pipelines UI, `mdm_conformance`)*
 
 > "This whole thing — blocking, scoring, triage, clustering — runs as a Lakeflow
 > Declarative Pipeline. Real Fellegi-Sunter probabilistic matching underneath, not a
 > toy similarity score."
 
 Show the DAG graph. Click one node (e.g. the matching/triage step) to show it has real
-SQL/Python behind it, not just a shape on a diagram.
+SQL/Python behind it.
 
 ---
 
-**0:55–1:10 — Real, measured numbers** *(screen: SQL Editor)*
+**0:42–0:55 — Where the pairs land** *(screen: SQL Editor, `mdm.matching.triage_decisions`)*
 
-> "Every number here is a live measurement, not a guess."
+> "Every scored pair lands in one of three buckets."
 
-Run (or have pre-run and just show the result):
 ```sql
-SELECT precision, recall, f1, num_golden_records FROM mdm.gold.evaluation_metrics ORDER BY run_id DESC LIMIT 1;
+SELECT decision, count(*) FROM mdm.matching.triage_decisions GROUP BY decision;
 ```
 
-> "99.95% precision, measured against labeled ground truth."
+> "27,431 auto-matched, 32,894 ruled out as non-matches, and 478 — under one percent —
+> too close to call automatically. Those go to a person."
 
 ---
 
-**1:10–1:40 — The steward workbench, live** *(screen: the Databricks App)*
+**0:55–1:15 — The steward workbench, live** *(screen: the Databricks App)*
 
 > "Not every pair is confident enough to auto-decide. Those go to a human."
 
@@ -69,55 +64,43 @@ SELECT precision, recall, f1, num_golden_records FROM mdm.gold.evaluation_metric
 
 ---
 
-**1:40–1:50 — The loop closes** *(screen: Pipeline metrics tab, before/after)*
+**1:15–1:30 — Results, measured** *(screen: SQL Editor, `mdm.gold.evaluation_metrics`)*
 
-> "That decision doesn't just sit in a log — it feeds back into the real identity graph."
+> "Every number here is a live measurement against labeled ground truth, not a guess."
 
-Read the before/after numbers live off the Pipeline metrics tab rather than quoting a
-fixed pair here — they shift every time a steward decision gets applied, so whatever you
-see when you record is the real "before," and the rerun's result is the real "after." (For
-reference, the first time this was demonstrated end-to-end, one merge took pending from
-477 to 476 and golden records from 25,201 to 25,200 — don't expect those exact numbers on
-your run.)
+```sql
+SELECT precision, recall, f1, num_golden_records FROM mdm.gold.evaluation_metrics ORDER BY run_id DESC LIMIT 1;
+```
 
-If you don't want to wait for a live job run on camera, say this over a split-screen or
-quick cut between two screenshots of the metrics tab instead.
+> "99.95% precision, 95.35% recall, 97.59% F1 — and 50,469 raw vendor records resolved
+> down to 25,200 golden records."
 
 ---
 
-**1:50–2:05 — The dashboard: the whole system on one page** *(screen: the MDM System
+**1:30–1:40 — The dashboard: the whole system on one page** *(screen: the MDM System
 Overview dashboard)*
 
-> "That same change shows up one level up, too — not just in the workbench, but in the
-> system dashboard everyone else looks at."
+> "That same picture rolls up one level, for anyone who isn't a steward — data health,
+> match quality and lineage, steward activity."
 
-Scroll through the three sections: KPIs and pipeline health, match quality and lineage,
-then steward activity. Pause on **Steward activity** — point at the review-queue-by-status
-chart and the decisions-per-day bar: "Same numbers, same source tables, just rolled up for
-anyone who isn't a steward."
+Scroll through the three sections; pause on **Steward activity**.
 
 ---
 
-**2:05–2:15 — Close**
+**1:40–1:48 — What stewards and pipelines actually write** *(screen: Catalog Explorer,
+`mdm.gold` expanded)*
 
-> "Built entirely on Databricks — Unity Catalog, Lakeflow, Jobs, Apps, Asset Bundles.
-> Code's on GitHub, link below."
-
-Show the GitHub repo URL on screen (or just let the description/caption carry it — no
-need to read it aloud).
+> "Every one of those numbers is backed by a real gold table — crosswalk, golden records,
+> member 360, review queue, steward decisions, quality results. Nothing on screen is
+> computed just for this demo."
 
 ---
 
-## Recording checklist
+**1:48–1:53 — What's next, and the close**
 
-- [ ] Wake the app, the dashboard, and the SQL warehouse *before* you start recording (open
-  each once, wait ~30s if it was asleep) — dead air waiting for cold-start isn't a good
-  look on camera.
-- [ ] Have the gray-zone pair you'll merge already picked out, so you're not scrolling
-  live looking for a good example.
-- [ ] Zoom your browser in a bit (Cmd+Plus) before recording — small UI text is unreadable
-  once the video is compressed and embedded.
-- [ ] Record at 1080p if your recorder supports it.
-- [ ] After recording: trim the start/end in QuickTime (Edit → Trim), export, then upload
-  wherever you're hosting it (YouTube unlisted, Loom, or as a GitHub repo asset) and drop
-  the link into the README's demo-video line.
+> "Next: wiring in household linking once the generator emits shared addresses, and
+> closing the threshold-tuning loop as more steward decisions accumulate. Built entirely
+> on Databricks — Unity Catalog, Lakeflow, Jobs, Apps, Asset Bundles. Code's on GitHub,
+> link below."
+
+Show the GitHub repo URL on screen (or let the description/caption carry it).
