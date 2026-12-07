@@ -13,7 +13,9 @@ per real person — with a human in the loop and a full audit trail behind every
 ![Streamlit](https://img.shields.io/badge/Streamlit-FF4B4B?style=flat-square&logo=streamlit&logoColor=white)
 ![MIT License](https://img.shields.io/badge/License-MIT-2ea44f?style=flat-square)
 
-📹 **[Watch the demo, under 2 minutes](docs/demo/patient-identity-resolution-demo.mp4)** — the problem, the pipeline, and a real steward decision, start to finish.
+📹 **Watch the demo, under 2 minutes** — the problem, the pipeline, and a real steward decision, start to finish.
+
+https://github.com/user-attachments/assets/0f243976-06f8-4ff3-a5a7-671294e01e7f
 
 </div>
 
