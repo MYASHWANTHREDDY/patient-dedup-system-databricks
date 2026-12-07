@@ -13,7 +13,7 @@ per real person — with a human in the loop and a full audit trail behind every
 ![Streamlit](https://img.shields.io/badge/Streamlit-FF4B4B?style=flat-square&logo=streamlit&logoColor=white)
 ![MIT License](https://img.shields.io/badge/License-MIT-2ea44f?style=flat-square)
 
-📹 **[Watch the demo, under 2 minutes](#)** — the problem, the pipeline, and a real steward decision, start to finish.
+📹 **[Watch the demo, under 2 minutes](docs/demo/patient-identity-resolution-demo.mp4)** — the problem, the pipeline, and a real steward decision, start to finish.
 
 </div>
 
@@ -324,7 +324,7 @@ pytest
 - **[docs/operations.md](docs/operations.md)** — quality gates, threshold approval, auto-arbitration,
   alerts, CI and deployment, and which parts have been run live.
 - **[docs/decisions.md](docs/decisions.md)** — why it is built this way, and what each choice costs.
-- **[docs/demo-script.md](docs/demo-script.md)** — the demo video narration script, under 2 minutes.
+- **[docs/demo-script.md](docs/demo-script.md)** — the demo video's scene list and captions (the video and its `.srt` are in [docs/demo/](docs/demo/)).
 
 <details>
 <summary><b>Repository map</b></summary>

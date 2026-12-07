@@ -1,0 +1,77 @@
+1
+00:00:00,300 --> 00:00:03,800
+Patient identity resolution on Databricks
+
+2
+00:00:04,300 --> 00:00:08,800
+Same patient, three vendors, no shared ID
+
+3
+00:00:09,300 --> 00:00:14,800
+Wrong merge: records combined.
+Missed match: history scattered.
+
+4
+00:00:15,300 --> 00:00:19,800
+Raw feeds flow bronze → silver → matching → gold
+
+5
+00:00:20,300 --> 00:00:26,800
+Only uncertain pairs go to a human steward
+
+6
+00:00:27,300 --> 00:00:33,800
+A 37-table Lakeflow pipeline conforms
+three vendor schemas into one
+
+7
+00:00:34,300 --> 00:00:38,800
+Blocking, then Fellegi-Sunter scoring
+of every plausible pair
+
+8
+00:00:39,300 --> 00:00:46,800
+Of 60,803 pairs, only 478 (under 1%)
+need a person
+
+9
+00:00:47,300 --> 00:00:54,800
+Stewards compare records side by side:
+merge, split or defer
+
+10
+00:00:55,300 --> 00:01:01,800
+Every decision is logged:
+who, when, what, why
+
+11
+00:01:02,300 --> 00:01:08,800
+The next run applies it to the queue,
+golden records and metrics
+
+12
+00:01:09,300 --> 00:01:17,800
+99.95% precision · 95.35% recall · 97.59% F1
+25,200 golden records (dev tier, ~50K records)
+
+13
+00:01:18,300 --> 00:01:24,800
+One dashboard for KPIs and pipeline health
+
+14
+00:01:25,300 --> 00:01:31,800
+Match quality and field-level lineage
+
+15
+00:01:32,300 --> 00:01:37,800
+Steward activity, with a link into the workbench
+
+16
+00:01:38,300 --> 00:01:45,800
+Crosswalk, member 360, field lineage, identity events
+Deployed with Asset Bundles
+
+17
+00:01:46,300 --> 00:01:52,500
+Next: households, threshold tuning from steward
+feedback, auto-arbitration. Code on GitHub.
