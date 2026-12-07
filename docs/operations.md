@@ -58,9 +58,10 @@ before the first deploy. The second alert reports an error until the job has run
 
 `.github/workflows/ci.yml` runs lint and unit tests on every push and pull request, and a
 `bundle-validate` job that runs only when the `DATABRICKS_HOST` and `DATABRICKS_TOKEN`
-repository secrets exist. `.github/workflows/deploy.yml` is manual (`workflow_dispatch`)
-and runs validate then deploy for the chosen target. These workflows have not been run on
-GitHub yet.
+repository secrets exist. It has run on every push to `main` and is green.
+`.github/workflows/deploy.yml` is manual (`workflow_dispatch`) and runs validate then
+deploy for the chosen target. It has not been triggered on GitHub yet -- every deploy so
+far has gone through the local CLI (`databricks bundle deploy`).
 
 ## Households
 

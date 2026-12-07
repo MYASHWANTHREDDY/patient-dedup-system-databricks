@@ -85,13 +85,15 @@ This port is being built in numbered stages, each reviewed before the next start
 3. Matching: blocking, Fellegi-Sunter scoring, triage, clustering
 4. Gold layer: crosswalk, golden-record survivorship, `member_360`, metrics
 5. Steward review: `gold.steward_decisions`, confirmed-merge feedback into clustering
-5b. Threshold re-tuning using accumulated steward decisions (pending)
+5b. Threshold re-tuning using accumulated steward decisions
 6. Databricks App steward workbench (`app/`), replacing the reference `dashboard/`
 7. Final docs and repo cleanup (this document is part of that) -- including removing
    `backend`/`dbt_target` fields and the whole `thresholds:` block from
    `config/matching.yml`: both were GCP-era fields/values with zero Databricks-side
    readers (confirmed by grep, not assumed), left behind by earlier stages' edits.
 
-Stages 1-5 are done and verified against a real Databricks Free Edition workspace at every
+Stages 1-7 are done and verified against a real Databricks Free Edition workspace at every
 step — see `docs/threshold-derivation.md` and `docs/steward-review.md` for the two stages
-with the most interesting judgment calls.
+with the most interesting judgment calls. Work after Stage 7 (quality gates, auto-arbitration,
+household derivation, alerts, the system dashboard) is tracked in `docs/operations.md` and
+`docs/decisions.md`, not as numbered stages.
